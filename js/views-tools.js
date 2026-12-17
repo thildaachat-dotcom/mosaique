@@ -295,7 +295,7 @@ export function viewSettings() {
         <div class="row gap wrap"><button class="btn primary" id="export">Exporter une sauvegarde</button><label class="btn">Restaurer…<input type="file" id="import" accept=".json,application/json" hidden></label></div>
         <p class="muted small">Le fichier peut être enregistré dans Fichiers / iCloud Drive. Il sert aussi à transférer ta progression vers un autre appareil.</p></div>
 
-      <div class="card"><h3>🎨 Apparence</h3><div class="seg">${[['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']].map(([k, n]) => `<button class="${S.theme === k ? 'on' : ''}" data-theme="${k}">${n}</button>`).join('')}</div></div>
+      <div class="card"><h3>🎨 Apparence</h3><div class="seg">${[['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']].map(([k, n]) => `<button class="${S.theme === k ? 'on' : ''}" data-th="${k}">${n}</button>`).join('')}</div></div>
 
       <div class="card"><h3>🔊 Audio</h3>
         <label>Vitesse de lecture : <b id="rv">${S.rate.toFixed(2)}</b><input type="range" min="0.6" max="1.3" step="0.05" value="${S.rate}" id="rate"></label>
@@ -335,7 +335,7 @@ export function viewSettings() {
     if (!(await confirmBox('Remplacer ta progression actuelle par celle de ce fichier ?', 'Restaurer'))) return;
     try { await store.importJSON(await f.text()); applyTheme(); toast('Progression restaurée'); go('#/'); } catch (err) { toast('Fichier invalide : ' + err.message, 4000); }
   };
-  $$('[data-theme]').forEach(b => b.onclick = () => { S.theme = b.dataset.theme; store.save(); applyTheme(); viewSettings(); });
+  $$('[data-th]').forEach(b => b.onclick = () => { S.theme = b.dataset.th; store.save(); applyTheme(); viewSettings(); });
   $('#rate').oninput = e => { S.rate = +e.target.value; $('#rv').textContent = S.rate.toFixed(2); store.save(); };
   $$('[data-test]').forEach(b => b.onclick = () => speak({ ja: 'こんにちは、よろしくお願いします。', zh: '你好，很高兴认识你。', ar: 'مَرْحَبًا، كَيْفَ حَالُكَ؟', ko: '안녕하세요, 만나서 반가워요.' }[b.dataset.test], b.dataset.test));
   $('#savekey').onclick = () => { S.apiKey = $('#key').value.trim(); S.model = $('#model').value; store.saveNow(); toast('Réglages IA enregistrés'); viewSettings(); };
