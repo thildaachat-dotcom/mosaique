@@ -1,5 +1,7 @@
 # Mosaïque — japonais · mandarin · arabe
 
+
+**Lien : https://thildaachat-dotcom.github.io/mosaique/**
 Application personnelle d'apprentissage des langues (PWA) pensée pour l'iPhone.
 Aucune dépendance à un serveur ou à Claude pour l'usage quotidien : tout le contenu
 et toute la progression vivent sur le téléphone.
