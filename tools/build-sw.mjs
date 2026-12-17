@@ -17,7 +17,7 @@ const DICT = 'mosaique-dict-v1';
 const FILES = ${JSON.stringify(['./', ...files.map(f => './' + f)], null, 1)};
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== DICT).map(k => caches.delete(k)))).then(() => self.clients.claim()));
@@ -32,7 +32,7 @@ self.addEventListener('fetch', e => {
   }
   e.respondWith(caches.open(VERSION).then(async cache => {
     const hit = await cache.match(e.request, { ignoreSearch: true });
-    const net = fetch(e.request).then(r => { if (r.ok) cache.put(e.request, r.clone()); return r; }).catch(() => null);
+    const net = fetch(e.request.mode === 'navigate' ? e.request : new Request(e.request, { cache: 'no-cache' })).then(r => { if (r.ok) cache.put(e.request, r.clone()); return r; }).catch(() => null);
     return hit || (await net) || (e.request.mode === 'navigate' ? cache.match('./index.html') : Response.error());
   }));
 });

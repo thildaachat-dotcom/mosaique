@@ -418,7 +418,17 @@ async function boot() {
   window.addEventListener('hashchange', render);
   render();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    // Nouvelle version : on recharge une fois dès qu'elle prend le relais (la progression est déjà enregistrée).
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || reloaded) return;
+      reloaded = true; store.saveNow(); location.reload();
+    });
+    navigator.serviceWorker.register('./sw.js').then(reg => {
+      const check = () => reg.update().catch(() => {});
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+    }).catch(() => {});
   }
   $('#splash')?.remove();
 }

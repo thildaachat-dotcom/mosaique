@@ -274,8 +274,20 @@ export function viewSettings() {
   const S = store.state.settings;
   const voices = LANGS.map(l => ({ l, v: voiceFor(l) }));
   const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  setTimeout(() => {
+    if (!('caches' in window)) return;
+    caches.keys().then(k => { const v = k.find(x => /^mosaique-[0-9a-f]+$/.test(x)); const el = document.getElementById('app-ver'); if (el) el.textContent = v ? v.slice(9) : 'non installée'; });
+    const fb = document.getElementById('force-up');
+    if (fb) fb.onclick = async () => {
+      fb.disabled = true; fb.textContent = 'Mise à jour…'; await store.saveNow();
+      const keys = await caches.keys(); await Promise.all(keys.filter(x => x !== 'mosaique-dict-v1').map(x => caches.delete(x)));
+      const regs = await navigator.serviceWorker?.getRegistrations?.() || []; await Promise.all(regs.map(r => r.unregister()));
+      location.reload();
+    };
+  }, 0);
   main().innerHTML = `${header('Réglages', '#/profile')}
     <div class="page">
+      <div class="card"><h3>🔄 Version de l\u2019application</h3><p class="small">Version installée : <b id="app-ver">…</b>. Les mises à jour s\u2019installent seules à l\u2019ouverture ; si une nouveauté n\u2019apparaît pas, force la mise à jour (ta progression n\u2019est pas touchée).</p><button class="btn" id="force-up">Forcer la mise à jour</button></div>
       <div class="card"><h3>💾 Sauvegarde de ta progression</h3>
         <p class="small">Ta progression (acquis, erreurs, révisions, bibliothèque) est enregistrée <b>automatiquement sur ce téléphone</b>, à chaque réponse. Elle reste là quand tu fermes l\u2019application, même plusieurs semaines.</p>
         <p class="small muted">Stockage protégé : ${store.persisted === true ? '✅ oui (le système ne l\u2019effacera pas)' : store.persisted === false ? '⚠️ non garanti par le navigateur — fais des sauvegardes régulières' : 'inconnu'} · ${standalone ? '✅ application installée' : '⚠️ ouverte dans Safari : installe-la sur l\u2019écran d\u2019accueil (voir plus bas)'}</p>
