@@ -126,6 +126,7 @@ export function checkAnswer(input, accept) {
       case 'romaji': x = normRomaji(raw); y = normRomaji(a.v); break;
       case 'pinyin': x = normPinyin(raw); y = normPinyin(a.v); break;
       case 'translit': x = normTranslit(raw); y = normTranslit(a.v); break;
+      case 'roman': x = normRoman(raw); y = normRoman(a.v); break;
       case 'fr': x = normFrench(raw); y = normFrench(a.v); break;
       case 'arabic': x = normArabic(raw); y = normArabic(a.v); break;
       default: x = normCJK(raw); y = normCJK(a.v);
@@ -142,3 +143,54 @@ export const shuffle = a => { const r = [...a]; for (let i = r.length - 1; i > 0
 export const pick = (a, n) => shuffle(a).slice(0, n);
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 export const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+
+// ---------- Coréen : romanisation révisée avec les principales règles de prononciation ----------
+const KO_L = ['g', 'kk', 'n', 'd', 'tt', 'r', 'm', 'b', 'pp', 's', 'ss', '', 'j', 'jj', 'ch', 'k', 't', 'p', 'h'];
+const KO_V = ['a', 'ae', 'ya', 'yae', 'eo', 'e', 'yeo', 'ye', 'o', 'wa', 'wae', 'oe', 'yo', 'u', 'wo', 'we', 'wi', 'yu', 'eu', 'ui', 'i'];
+// finales (index 0 = aucune) → jamo initial équivalent (index dans KO_L) ; doubles = [première, seconde]
+const KO_T = [null, 0, 1, [0, 9], 2, [2, 12], [2, 18], 3, 5, [5, 0], [5, 6], [5, 7], [5, 9], [5, 16], [5, 17], [5, 18], 6, 7, [7, 9], 9, 10, 11, 12, 14, 15, 16, 17, 18];
+const KO_FINAL_SOUND = { 0: 'k', 1: 'k', 15: 'k', 2: 'n', 3: 't', 9: 't', 10: 't', 12: 't', 14: 't', 16: 't', 18: 't', 5: 'l', 6: 'm', 7: 'p', 17: 'p', 11: 'ng' };
+const SIMPLE_OF_DOUBLE = { 3: 0, 5: 2, 6: 2, 9: 0, 10: 6, 11: 5, 12: 5, 13: 5, 14: 17, 15: 5, 18: 7 };
+export const isHangul = s => /[\uAC00-\uD7A3]/.test(s);
+export function hangulRoman(text) {
+  const out = [];
+  const chars = [...text];
+  const syl = chars.map(c => { const n = c.charCodeAt(0) - 0xAC00; return n >= 0 && n < 11172 ? { l: Math.floor(n / 588), v: Math.floor((n % 588) / 28), t: n % 28 } : { raw: c }; });
+  for (let i = 0; i < syl.length; i++) {
+    const s = syl[i];
+    if (s.raw !== undefined) { out.push(s.raw); continue; }
+    const nx = syl[i + 1] && syl[i + 1].raw === undefined ? syl[i + 1] : null;
+    let fin = s.t ? KO_T[s.t] : null; // finale : index initial ou paire
+    let onset = KO_L[s.l];
+    if (s._l !== undefined) onset = s._l;
+    let coda = '';
+    if (fin !== null) {
+      let first = Array.isArray(fin) ? fin[0] : fin, second = Array.isArray(fin) ? fin[1] : null;
+      if (nx) {
+        if (nx.l === 11) { // initiale ㅇ : liaison
+          if (second !== null) { coda = KO_FINAL_SOUND[first] === 'l' ? 'l' : (KO_FINAL_SOUND[first] || ''); if (second !== 18) nx._l = KO_L[second]; else nx._l = ''; if (first === 2) coda = 'n'; }
+          else if (first === 18) { coda = ''; nx._l = ''; }
+          else if (first === 11) { coda = 'ng'; }
+          else if (first === 3 && nx.v === 20) { nx._l = 'j'; }
+          else if (first === 16 && nx.v === 20) { nx._l = 'ch'; }
+          else { nx._l = first === 5 ? 'r' : KO_L[first]; }
+        } else {
+          const simple = second !== null ? (second === 18 ? first : (SIMPLE_OF_DOUBLE[s.t] ?? first)) : first;
+          const hFinal = first === 18 || second === 18;
+          let snd = KO_FINAL_SOUND[simple] || '';
+          if (hFinal && [0, 3, 12].includes(nx.l)) { nx._l = { 0: 'k', 3: 't', 12: 'ch' }[nx.l]; snd = second === 18 ? (KO_FINAL_SOUND[first] || '') : ''; if (first === 2) snd = 'n'; if (first === 5) snd = 'l'; }
+          else if (nx.l === 18 && ['k', 't', 'p'].includes(snd) && !(first === 9 || first === 10)) { nx._l = { k: 'k', t: 't', p: 'p' }[snd]; snd = ''; }
+          else if (nx.l === 2 || nx.l === 6) { snd = { k: 'ng', t: 'n', p: 'm' }[snd] || snd; if (snd === 'l' && nx.l === 2) nx._l = 'l'; }
+          else if (nx.l === 5) { if (snd === 'l' || snd === 'n') { snd = 'l'; nx._l = 'l'; } else { nx._l = 'n'; snd = { k: 'ng', p: 'm', t: 'n' }[snd] || snd; } }
+          coda = snd;
+        }
+      } else {
+        const simple = second !== null ? (second === 18 ? first : (SIMPLE_OF_DOUBLE[s.t] ?? first)) : first;
+        coda = KO_FINAL_SOUND[simple] || '';
+      }
+    }
+    out.push(onset + KO_V[s.v] + coda);
+  }
+  return out.join('');
+}
+export function normRoman(s) { return strip(s.toLowerCase()).replace(/[^a-z]/g, ''); }

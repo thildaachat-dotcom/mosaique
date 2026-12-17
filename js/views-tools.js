@@ -1,10 +1,10 @@
 // Outils : dictionnaire, bibliothèque & « obsession du moment », conversation, profil, réglages.
 import { store, LANGS } from './store.js';
-import { DATA, META, vocab, allVocab, segment, sentenceHTML, findByForm } from './content.js';
+import { DATA, META, vocab, allVocab, segment, sentenceHTML, findByForm, segHTML, PRON_KIND, PRON_HINT, nativeKind, spaced } from './content.js';
 import { getCard, category, CAT_LABEL, counts, skillScore, streakDays, review } from './srs.js';
 import { reviewExercises, pronOfVocab } from './exercises.js';
 import { speak, ttsAvailable, voiceFor, recognitionAvailable, listen } from './speech.js';
-import { esc, shuffle, pick, uid, normFrench, normArabic, kanaToRomaji, normPinyin, today } from './textutil.js';
+import { esc, shuffle, pick, uid, normFrench, normArabic, kanaToRomaji, normPinyin, today, normRoman, hangulRoman } from './textutil.js';
 import { $, $$, cur, go, toast, sheet, closeSheet, confirmBox, header, vocabCard, pct, fmtDate, fmtDateTime } from './ui.js';
 import { startSession, levelLabel, chatLevel, applyTheme, currentLevel } from './app.js';
 import { hasKey, analyzeExpression, chatTurn, MODELS } from './ai.js';
@@ -18,7 +18,7 @@ export function viewDict() {
   const lang = cur(), L = store.lang(lang);
   main().innerHTML = `${header('Dictionnaire', '#/explore')}
     <div class="page" data-lang="${lang}">
-      <input class="search" id="q" placeholder="Chercher en français, ${META[lang].name.toLowerCase()} ou ${lang === 'ja' ? 'rōmaji' : lang === 'zh' ? 'pinyin' : 'translittération'}…" autocapitalize="off" autocorrect="off">
+      <input class="search" id="q" placeholder="Chercher en français, ${META[lang].name.toLowerCase()} ou ${({ ja: 'rōmaji', zh: 'pinyin', ar: 'translittération', ko: 'romanisation' })[lang]}…" autocapitalize="off" autocorrect="off">
       <div class="chips-row"><button class="chip on" data-f="all">Tout</button><button class="chip" data-f="fav">★ Favoris (${L.favs.length})</button><button class="chip" data-f="user">Mes ajouts (${Object.keys(L.user.vocab).length})</button></div>
       <div class="vgrid" id="res"></div>
     </div>`;
@@ -31,7 +31,7 @@ export function viewDict() {
     if (filter === 'user') ids = Object.keys(L.user.vocab);
     if (q) {
       const nf = normFrench(q), np = normPinyin(q), na = normArabic(q);
-      ids = ids.filter(i => { const v = all[i]; return normFrench(v.fr).includes(nf) && nf || v.w.includes(q) || (v.r || '').includes(q) || (lang === 'zh' && np && normPinyin(v.r || '').includes(np)) || (lang === 'ar' && na && normArabic(v.w).includes(na)) || (lang === 'ja' && np && kanaToRomaji(v.r || v.w).includes(q.toLowerCase())); });
+      ids = ids.filter(i => { const v = all[i]; return normFrench(v.fr).includes(nf) && nf || v.w.includes(q) || (v.r || '').includes(q) || (lang === 'zh' && np && normPinyin(v.r || '').includes(np)) || (lang === 'ko' && normRoman(q) && normRoman(v.r || '').includes(normRoman(q))) || (lang === 'ar' && na && normArabic(v.w).includes(na)) || (lang === 'ja' && np && kanaToRomaji(v.r || v.w).includes(q.toLowerCase())); });
     } else if (filter === 'all') ids = ids.filter(i => !['hiragana', 'katakana', 'lettre'].includes(all[i].pos));
     $('#res').innerHTML = ids.slice(0, 150).map(i => vocabCard(lang, i)).join('') || '<p class="muted">Aucun résultat. Tu peux ajouter cette expression avec ✨ « Transforme mon obsession ».</p>';
   };
@@ -90,7 +90,7 @@ export function viewObsession() {
     // pré-remplissage hors ligne
     const exact = findByForm(l, text);
     if (exact) { const v = vocab(l, exact); draft.reading = v.r || ''; draft.fr = v.fr; }
-    else if (known.length) draft.reading = seg.map(p => p.id ? (vocab(l, p.id).r || p.s) : p.s).join(l === 'ar' ? ' ' : ' ');
+    else if (known.length) draft.reading = seg.map(p => p.id ? (vocab(l, p.id).r || p.s) : p.s).join(' ');
     if (useAI) {
       $('#preview').innerHTML = '<div class="card center"><div class="spinner"></div><p class="muted">Analyse en cours…</p></div>';
       try {
@@ -112,7 +112,7 @@ function preview(d) {
     <div class="big-sent" lang="${l}">${esc(d.text)} <button type="button" class="play mini" data-say="${esc(d.text)}" data-lang="${l}">▶︎</button></div>
     ${d.known.length ? `<p class="muted small">Mots reconnus : </p><div class="vgrid">${d.known.map(i => vocabCard(l, i)).join('')}</div>` : ''}
     ${d.aiWords.length ? `<p class="muted small">Découpage :</p><div class="words">${d.aiWords.map(w => `<span class="wchip"><b lang="${l}">${esc(w.w)}</b> <small>${esc(w.r)}</small> — ${esc(w.fr)} <i>${esc(w.pos)}</i></span>`).join('')}</div>` : ''}
-    <label>Prononciation (${l === 'ja' ? 'kana ou rōmaji' : l === 'zh' ? 'pinyin' : 'translittération'})<input name="reading" value="${esc(d.reading)}"></label>
+    <label>Prononciation (${({ ja: 'kana ou rōmaji', zh: 'pinyin', ar: 'translittération', ko: 'romanisation' })[l]})<input name="reading" value="${esc(d.reading)}"></label>
     <label>Traduction<input name="fr" required value="${esc(d.fr)}"></label>
     <label>Mot à mot / notes<textarea name="literal" rows="2">${esc([d.literal, d.register].filter(Boolean).join(' · '))}</textarea></label>
     ${d.grammar ? `<label>Grammaire<textarea name="grammar" rows="3">${esc(d.grammar)}</textarea></label>` : '<input type="hidden" name="grammar" value="">'}
@@ -146,7 +146,7 @@ export function viewItem(id) {
   main().innerHTML = `${header('Ma fiche', '#/library')}
     <div class="page" data-lang="${l}">
       <div class="card item-card"><span class="chip">${esc(it.source)}${it.work ? ' — ' + esc(it.work) : ''}</span>
-        <div class="big-sent" lang="${l}">${l === 'ar' ? esc(it.text) : segment(l, it.text).map(p => `<span class="tok ${p.id ? 'has' : ''}" data-tok="${esc(p.s)}" data-id="${esc(p.id || '')}">${esc(p.s)}</span>`).join('')}</div>
+        <div class="big-sent" lang="${l}">${l === 'ar' ? esc(it.text) : segHTML(l, segment(l, it.text))}</div>
         <div class="audio-row"><button class="play" data-say="${esc(it.text)}" data-lang="${l}">▶︎ Normal</button><button class="play slow" data-say-slow="${esc(it.text)}" data-lang="${l}">🐢 Lent</button></div>
         ${pr ? `<p class="word-pron">${esc(pr)}</p>` : ''}<p class="fr-big">${esc(it.fr)}</p>
         ${it.literal ? `<p class="small">📝 ${esc(it.literal)}</p>` : ''}${it.grammar ? `<p class="small">📐 ${esc(it.grammar)}</p>` : ''}${it.culture ? `<p class="small">🌏 ${esc(it.culture)}</p>` : ''}
@@ -165,8 +165,8 @@ export function viewItem(id) {
     ex.push({ k: 'mcq', lang: l, skill: 'writing', item: { id: it.vocabId, dir: 'prod' }, prompt: { label: 'Comment dit-on…', big: it.fr, fr: true }, opts: shuffle([it.text, ...otherT]).map(t => ({ t, v: t, native: true })), ans: it.text });
     const parts = segment(l, it.text).map(p => p.s);
     if (parts.length >= 2 && parts.length <= 10) ex.push({ k: 'order', lang: l, skill: 'writing', prompt: { label: 'Reconstitue l\u2019expression', big: it.fr, fr: true }, tiles: shuffle(parts.map((x, i) => x + '\u2063' + i)), ans: parts, joiner: l === 'ar' ? ' ' : '', show: it.text, say: it.text });
-    const acc = [{ v: it.text, kind: l === 'ar' ? 'arabic' : 'native' }];
-    if (it.reading) acc.push({ v: it.reading, kind: l === 'ja' ? (/[a-z]/i.test(it.reading) ? 'romaji' : 'native') : l === 'zh' ? 'pinyin' : 'translit' });
+    const acc = [{ v: it.text, kind: nativeKind(l) }];
+    if (it.reading) acc.push({ v: it.reading, kind: l === 'ja' ? (/[a-z]/i.test(it.reading) ? 'romaji' : 'native') : PRON_KIND[l] });
     if (l === 'ja' && it.reading && /[ぁ-ゟ]/.test(it.reading)) acc.push({ v: kanaToRomaji(it.reading), kind: 'romaji' });
     ex.push({ k: 'type', lang: l, skill: 'listening', item: { id: it.vocabId, dir: 'prod' }, prompt: { label: 'Dictée', audio: it.text, canSlow: true }, accept: acc, show: `${esc(it.text)}<br><small>${esc(it.reading || '')}</small>`, long: true });
     ex.push({ k: 'type', lang: l, skill: 'reading', item: { id: it.vocabId, dir: 'rec' }, prompt: { label: 'Traduis en français', big: it.text, say: it.text }, accept: it.fr.split(/[\/;,]| ou /).map(v => ({ v: v.trim(), kind: 'fr' })), show: esc(it.fr), long: true });
@@ -181,7 +181,8 @@ export function viewItem(id) {
 const PERSONAS = {
   ja: ['Une amie japonaise rencontrée dans un café de Tokyo', 'Le réceptionniste d\u2019un hôtel à Kyoto', 'Un senpai de lycée, dans une ambiance de drama scolaire', 'Un vendeur de ramen à Osaka', 'Conversation libre sur les anime et la musique'],
   zh: ['Une amie chinoise rencontrée à Pékin', 'La réceptionniste d\u2019un hôtel à Shanghai', 'Un prince dans un drama historique (registre simple)', 'Un vendeur au marché qui marchande', 'Conversation libre sur les C-dramas'],
-  ar: ['Une étudiante rencontrée dans un café à Amman', 'Un marchand du souk de Marrakech', 'Le réceptionniste d\u2019un hôtel au Caire', 'Un guide qui fait visiter une médina', 'Conversation libre sur la culture et les voyages']
+  ar: ['Une étudiante rencontrée dans un café à Amman', 'Un marchand du souk de Marrakech', 'Le réceptionniste d\u2019un hôtel au Caire', 'Un guide qui fait visiter une médina', 'Conversation libre sur la culture et les voyages'],
+  ko: ['Une amie coréenne rencontrée dans un café de Hongdae', 'Le serveur d\u2019un restaurant de barbecue à Séoul', 'Un camarade de classe, dans une ambiance de drama scolaire (반말)', 'Une vendeuse du marché de Gwangjang', 'Conversation libre sur la K-pop et les K-dramas']
 };
 export function viewChat() {
   const lang = cur(), L = store.lang(lang);
@@ -205,7 +206,7 @@ export function viewChat() {
       <div class="row gap"><select id="persona" class="grow">${PERSONAS[lang].map(p => `<option ${p === C.persona ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select><button class="btn small ghost" id="reset">Nouvelle</button></div>
       <p class="muted small">Niveau utilisé : ${esc(chatLevel(lang))}. Écris dans la langue (ou en français si tu bloques).</p>
       <div class="chat" id="chat">${C.msgs.map(msgHTML).join('') || `<p class="muted center">Écris un premier message, ou touche « Commencer ».</p><div class="center"><button class="btn" id="kick">Commencer la conversation</button></div>`}</div>
-      <form class="chat-in" id="f"><textarea id="in" rows="1" placeholder="${lang === 'ja' ? '日本語で…' : lang === 'zh' ? '用中文…' : 'بالعربية…'}" lang="${lang}"></textarea>${recognitionAvailable() ? '<button type="button" class="icon-btn" id="mic">🎙</button>' : ''}<button class="btn primary">Envoyer</button></form>
+      <form class="chat-in" id="f"><textarea id="in" rows="1" placeholder="${({ ja: '日本語で…', zh: '用中文…', ar: 'بالعربية…', ko: '한국어로…' })[lang]}" lang="${lang}"></textarea>${recognitionAvailable() ? '<button type="button" class="icon-btn" id="mic">🎙</button>' : ''}<button class="btn primary">Envoyer</button></form>
     </div>`;
   const chat = $('#chat');
   chat.scrollTop = chat.scrollHeight;
@@ -271,7 +272,7 @@ export function viewProfile() {
 // ---------- Réglages ----------
 export function viewSettings() {
   const S = store.state.settings;
-  const voices = ['ja', 'zh', 'ar'].map(l => ({ l, v: voiceFor(l) }));
+  const voices = LANGS.map(l => ({ l, v: voiceFor(l) }));
   const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   main().innerHTML = `${header('Réglages', '#/profile')}
     <div class="page">
@@ -324,7 +325,7 @@ export function viewSettings() {
   };
   $$('[data-theme]').forEach(b => b.onclick = () => { S.theme = b.dataset.theme; store.save(); applyTheme(); viewSettings(); });
   $('#rate').oninput = e => { S.rate = +e.target.value; $('#rv').textContent = S.rate.toFixed(2); store.save(); };
-  $$('[data-test]').forEach(b => b.onclick = () => speak({ ja: 'こんにちは、よろしくお願いします。', zh: '你好，很高兴认识你。', ar: 'مَرْحَبًا، كَيْفَ حَالُكَ؟' }[b.dataset.test], b.dataset.test));
+  $$('[data-test]').forEach(b => b.onclick = () => speak({ ja: 'こんにちは、よろしくお願いします。', zh: '你好，很高兴认识你。', ar: 'مَرْحَبًا، كَيْفَ حَالُكَ؟', ko: '안녕하세요, 만나서 반가워요.' }[b.dataset.test], b.dataset.test));
   $('#savekey').onclick = () => { S.apiKey = $('#key').value.trim(); S.model = $('#model').value; store.saveNow(); toast('Réglages IA enregistrés'); viewSettings(); };
   const dk = $('#delkey'); if (dk) dk.onclick = () => { S.apiKey = ''; store.saveNow(); viewSettings(); };
   $$('[data-reset]').forEach(b => b.onclick = async () => { if (await confirmBox(`Effacer toute ta progression en ${META[b.dataset.reset].name} ? Pense à exporter une sauvegarde avant.`, 'Effacer')) { await store.resetLang(b.dataset.reset); toast('Progression effacée'); } });

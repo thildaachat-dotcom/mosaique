@@ -3,7 +3,7 @@
 // immédiatement quand l'application passe en arrière-plan ou se ferme.
 
 const DB = 'mosaique', STORE = 'kv', KEY = 'state', LS = 'mosaique-state';
-export const LANGS = ['ja', 'zh', 'ar'];
+export const LANGS = ['ja', 'zh', 'ar', 'ko'];
 
 function freshLang() {
   return {

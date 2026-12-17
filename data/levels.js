@@ -31,6 +31,13 @@ export const OBJECTIVES = {
     'A2': [...COMMON.A2, 'Conjugaison complète du présent et du passé', 'Lire des textes courts partiellement vocalisés'],
     'B1': [...COMMON.B1, 'Système des racines et des schèmes', 'Lire sans voyelles des textes simples'],
     'B2': [...COMMON.B2, 'Introduction aux dialectes (égyptien, levantin, maghrébin)'], 'C1': [...COMMON.C1, 'Lire la presse et la littérature moderne'], 'C2': [...COMMON.C2, 'Arabe classique et poésie']
+  },
+  ko: {
+    'Débutant absolu': ['Lire et écrire toutes les lettres du hangeul et composer des syllabes', 'Distinguer consonnes douces, aspirées et tendues', 'Appliquer les règles de liaison et de nasalisation à la lecture'],
+    'A1': [...COMMON.A1, 'Utiliser 은/는, 이/가, 을/를, 에/에서 et la copule 이에요/예요', 'Conjuguer au présent poli -아요/어요 et nier avec 안', 'Les deux systèmes de nombres et les classificateurs courants'],
+    'A2': [...COMMON.A2, 'Passé, futur -(으)ㄹ 거예요, envie -고 싶다, capacité -(으)ㄹ 수 있다', 'Relier des phrases : -고, -지만, -아서/어서', 'Demander poliment, honorifiques de base, passer au 반말'],
+    'B1': [...COMMON.B1, '-는데, -(으)면, -(으)니까, propositions relatives -는/-(으)ㄴ/-(으)ㄹ', 'Expérience, tentative, promesse : -아/어 보다, -(으)ㄴ 적이 있다, -(으)ㄹ게요', 'Comprendre une scène de drama simple avec sous-titres coréens'],
+    'B2': [...COMMON.B2, 'Registres et expressions idiomatiques des dramas'], 'C1': [...COMMON.C1, 'Lire la presse et la littérature contemporaine'], 'C2': COMMON.C2
   }
 };
 
@@ -38,5 +45,6 @@ export const OBJECTIVES = {
 export const EVAL_UNITS = {
   ja: { 'Débutant absolu': ['ja-u1', 'ja-u2'], 'A1': ['ja-u3', 'ja-u4'] },
   zh: { 'Débutant absolu': ['zh-u1', 'zh-u2'], 'A1': ['zh-u3', 'zh-u4'] },
-  ar: { 'Débutant absolu': ['ar-u1'], 'A1': ['ar-u2'] }
+  ar: { 'Débutant absolu': ['ar-u1'], 'A1': ['ar-u2'] },
+  ko: { 'Débutant absolu': ['ko-u1'], 'A1': ['ko-u2'], 'A2': ['ko-u3', 'ko-u5'], 'B1': ['ko-u4'] }
 };

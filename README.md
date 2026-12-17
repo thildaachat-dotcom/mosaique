@@ -1,4 +1,4 @@
-# Mosaïque — japonais · mandarin · arabe
+# Mosaïque — japonais · mandarin · arabe · coréen
 
 
 **Lien : https://thildaachat-dotcom.github.io/mosaique/**
@@ -27,7 +27,7 @@ et toute la progression vivent sur le téléphone.
 
 | Fonction | Service | Coût |
 |---|---|---|
-| Synthèse vocale, reconnaissance vocale | Voix intégrées d'iOS (Web Speech API) | Gratuit. Installer les voix japonaise/chinoise/arabe dans Réglages iOS → Accessibilité → Contenu énoncé → Voix améliore beaucoup la qualité. La reconnaissance vocale dépend de la version d'iOS. |
+| Synthèse vocale, reconnaissance vocale | Voix intégrées d'iOS (Web Speech API) | Gratuit. Installer les voix japonaise/chinoise/arabe/coréenne dans Réglages iOS → Accessibilité → Contenu énoncé → Voix améliore beaucoup la qualité. La reconnaissance vocale dépend de la version d'iOS. |
 | Partenaire de conversation, analyse automatique d'« obsessions » et de paroles | API Anthropic (Claude) — **facultatif** | Payant à l'usage. Une réplique coûte de l'ordre de 0,1 à 1 centime avec Haiku 5.5, quelques centimes avec Opus 5.5. La clé est saisie dans Réglages et reste sur le téléphone. |
 | Hébergement | GitHub Pages | Gratuit |
 
@@ -59,3 +59,21 @@ python3 -m http.server 8000   # puis http://localhost:8000
 ```
 
 `vendor/anthropic.mjs` est le SDK officiel `@anthropic-ai/sdk` empaqueté avec esbuild.
+
+## Music Lab : paroles décortiquées
+
+Aucune parole protégée n'est intégrée. Sur la page d'une chanson, tu colles les paroles une fois (elles restent sur l'appareil) et l'app les analyse **hors ligne** :
+
+- japonais : kanji avec furigana, ligne en rōmaji, mots regroupés avec leur forme de dictionnaire ;
+- mandarin : découpage en mots, pinyin au-dessus et en ligne ;
+- coréen : mots et particules, romanisation avec les règles de prononciation.
+
+La traduction et les explications de grammaire sont automatiques seulement avec la clé API facultative. Sans clé, tu écris ta propre traduction.
+
+Bibliothèques embarquées (dans `vendor/`) :
+
+| Bibliothèque | Rôle | Licence |
+|---|---|---|
+| kuromoji + dictionnaire IPADIC | analyse du japonais ; ~18 Mo téléchargés à la première analyse, puis gardés en cache | Apache 2.0 |
+| pinyin-pro | pinyin | MIT |
+| Liste de mots CC-CEDICT | découpage du chinois | CC BY-SA 4.0 |

@@ -4,6 +4,7 @@ import { vocab, META, readingOf, romajiOf, sentenceHTML, surface, pron } from '.
 import { getCard, category, CAT_LABEL } from './srs.js';
 import { speak } from './speech.js';
 import { esc } from './textutil.js';
+import { lookupLinks } from './lyrics.js';
 import { pronOfVocab } from './exercises.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
@@ -70,13 +71,34 @@ const ROLE = [
 ];
 function roleOf(pos) { const r = ROLE.find(([re]) => re.test(pos || '')); return r ? r[1] : ''; }
 
-export function wordSheet(lang, id, tok, ctx) {
+export function wordSheet(lang, id, tok, ctx, extra = {}) {
   const v = id ? vocab(lang, id) : null;
   const ctxHTML = ctx && ctx.text ? `<div class="word-ctx"><p class="muted small">Dans cette phrase</p><div class="row gap"><span lang="${lang}" class="${lang === 'ar' ? 'rtl' : ''}">${esc(ctx.text)}</span><button class="play mini" data-say="${esc(ctx.text)}" data-lang="${lang}" aria-label="Réécouter la phrase">▶︎</button><button class="play mini" data-say-slow="${esc(ctx.text)}" data-lang="${lang}" aria-label="Phrase au ralenti">🐢</button></div>${ctx.fr ? `<p class="small">${esc(ctx.fr)}</p>` : ''}</div>` : '';
   if (!v) {
-    sheet(`<div class="word-head"><div class="word-big" lang="${lang}">${esc(tok)}</div>${tok ? `<button class="play" data-say="${esc(tok)}" data-lang="${lang}">▶︎</button>` : ''}</div>
-      <p class="muted">Ce mot n\u2019est pas encore dans le dictionnaire intégré.</p>${ctxHTML}
-      <div class="row gap"><a class="btn" href="#/obsession?lang=${lang}&text=${encodeURIComponent(tok || '')}" onclick="document.querySelectorAll('.sheet-wrap').forEach(w=>w.remove())">✨ L\u2019ajouter à ma bibliothèque</a></div>`);
+    const kana = extra.kana && extra.kana !== tok ? extra.kana : '';
+    const pr = [kana, extra.rom].filter(Boolean).join(' · ');
+    const look = extra.base || tok || '';
+    const links = lookupLinks(lang, look);
+    sheet(`<div class="word-head"><div class="word-big" lang="${lang}">${esc(tok)}</div>${tok ? `<div class="word-audio"><button class="play" data-say="${esc(tok)}" data-lang="${lang}">▶︎</button><button class="play slow" data-say-slow="${esc(tok)}" data-lang="${lang}">🐢</button></div>` : ''}</div>
+      ${pr ? `<p class="word-pron">${esc(pr)}</p>` : ''}
+      ${extra.base ? `<p class="small">Forme de dictionnaire : <b lang="${lang}">${esc(extra.base)}</b></p>` : ''}
+      <p class="muted small">Ce mot n\u2019est pas encore dans le dictionnaire intégré. Note son sens pour l\u2019ajouter à tes mots et à tes révisions :</p>${ctxHTML}
+      <form class="row gap" id="add-mean"><input name="fr" placeholder="Sens en français" required style="flex:1"><button class="btn primary">Ajouter</button></form>
+      <p class="small muted mt">Chercher le sens : ${links.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join(' · ')}</p>`, {
+      onMount: s => {
+        s.querySelector('#add-mean').onsubmit = e => {
+          e.preventDefault();
+          const fr = e.target.fr.value.trim(); if (!fr) return;
+          const nid = 'u_' + Math.random().toString(36).slice(2, 10);
+          const r = lang === 'ja' ? (extra.kana || tok) : (extra.rom || '');
+          store.lang(lang).user.vocab[nid] = { w: tok, r, fr, pos: 'mot', ex: null, exfr: '', note: [extra.base ? `Forme de dictionnaire : ${extra.base}` : '', ctx && ctx.text ? `Vu dans : ${ctx.text}${ctx.fr ? ' — ' + ctx.fr : ''}` : ''].filter(Boolean).join(' · '), user: true };
+          addToReview(lang, nid); store.save();
+          toast('Ajouté à tes mots et à tes révisions');
+          closeSheet();
+          window.dispatchEvent(new HashChangeEvent('hashchange'));
+        };
+      }
+    });
     return;
   }
   const c = getCard(lang, id);
@@ -145,16 +167,16 @@ export function installGlobalHandlers() {
     if (tok && !e.target.closest('.opt') && !e.target.closest('.tile')) {
       e.preventDefault();
       const lang = tok.closest('[lang]')?.getAttribute('lang') || cur();
-      const L2 = ['ja', 'zh', 'ar'].includes(lang) ? lang : cur();
+      const L2 = ['ja', 'zh', 'ar', 'ko'].includes(lang) ? lang : cur();
       const sentEl = tok.closest('.sent');
       let ctx = null;
       if (sentEl && sentEl.querySelectorAll('.tok').length > 1) {
-        const text = [...sentEl.children].map(x => x.dataset.tok || x.textContent).join(L2 === 'ar' ? ' ' : '').replace(/ ([،؟!.])/g, '$1');
+        const cl = sentEl.cloneNode(true); cl.querySelectorAll('rt').forEach(r => r.remove()); const text = L2 === 'ar' ? [...cl.children].map(x => x.textContent).join(' ').replace(/ ([،؟!.])/g, '$1') : cl.textContent.trim();
         const box = sentEl.closest('[data-fr]') || sentEl.closest('.srow, .bubble, .line, .word-ex, .run-sent');
         const fr = box ? (box.dataset.fr || box.querySelector('.s-fr, .b-t, .l-fr')?.textContent || '') : '';
         ctx = { text, fr };
       }
-      wordSheet(L2, tok.dataset.id, tok.dataset.tok, ctx);
+      wordSheet(L2, tok.dataset.id, tok.dataset.tok, ctx, { rom: tok.dataset.rom, kana: tok.dataset.kana, base: tok.dataset.base });
       return;
     }
     const ls = e.target.closest('[data-a=lang-switch]');

@@ -1,11 +1,12 @@
 // Espaces immersifs : Drama & Anime Academy, Travel Simulator, Culture & History, Music Lab.
 import { store } from './store.js';
-import { DATA, META, vocab, tokens, surface, pron, sentenceHTML, segment, findByForm } from './content.js';
+import { DATA, META, vocab, tokens, surface, pron, sentenceHTML, segment, findByForm, segHTML, PRON_KIND, PRON_HINT, nativeKind, spaced } from './content.js';
 import { exComprehend, exListenSentence, exOrder, exDictation, exCloze, exRecognize, exListen, exSpeakSentence, exTranslateSentence } from './exercises.js';
 import { review, logSkill, logHistory } from './srs.js';
 import { speak, recognitionAvailable, listen } from './speech.js';
 import { esc, shuffle, pick, checkAnswer, uid } from './textutil.js';
-import { $, $$, cur, go, toast, sheet, closeSheet, confirmBox, header, vocabCard, pct } from './ui.js';
+import { $, $$, cur, go, toast, sheet, closeSheet, confirmBox, header, vocabCard, pct, addToReview } from './ui.js';
+import { analyzeLyrics, kuromojiReady, textKey, tokId } from './lyrics.js';
 import { startSession, sentRow } from './app.js';
 import { themes, songs, LANG_LABEL } from '../data/music.js';
 import { hasKey, analyzeLine } from './ai.js';
@@ -147,7 +148,7 @@ function rolePlay(lang, s, role, level) {
     const opts = shuffle([l.t, ...pick(others.filter(o => o !== l.t), 2)]);
     box.innerHTML = `<p class="muted small">À toi (${esc(cast[role].name)}) : dis en ${META[lang].name.toLowerCase()} :</p><p class="fr-big">« ${esc(l.fr)} »</p>
       ${level === 1 ? `<div class="opts">${opts.map((o, k) => `<button class="opt native" lang="${lang}" data-k="${k}">${esc(surface(lang, o))}</button>`).join('')}</div>`
-      : level === 2 ? `<form class="type-form"><input class="type-in" autocapitalize="off" autocorrect="off" placeholder="${lang === 'ja' ? 'kana, kanji ou rōmaji' : lang === 'zh' ? 'caractères ou pinyin' : 'arabe ou translittération'}"><button class="btn primary">Valider</button></form>`
+      : level === 2 ? `<form class="type-form"><input class="type-in" autocapitalize="off" autocorrect="off" placeholder="${PRON_HINT[lang]}"><button class="btn primary">Valider</button></form>`
       : `<button class="btn primary mic">🎙 Parler</button><p class="speak-res muted"></p>`}`;
     area.appendChild(box);
     box.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -160,12 +161,12 @@ function rolePlay(lang, s, role, level) {
     if (level === 1) box.querySelectorAll('.opt').forEach(b => b.onclick = () => { const ok = opts[+b.dataset.k] === l.t; finish(ok, ok ? '' : surface(lang, opts[+b.dataset.k])); });
     if (level === 2) box.querySelector('form').onsubmit = ev => {
       ev.preventDefault(); const v = box.querySelector('input').value;
-      const acc = [{ v: surface(lang, l.t), kind: lang === 'ar' ? 'arabic' : 'native' }, { v: pron(lang, l.t), kind: lang === 'ja' ? 'romaji' : lang === 'zh' ? 'pinyin' : 'translit' }];
+      const acc = [{ v: surface(lang, l.t), kind: nativeKind(lang) }, { v: pron(lang, l.t), kind: PRON_KIND[lang] }];
       finish(checkAnswer(v, acc).score >= 0.8, v);
     };
     if (level === 3) box.querySelector('.mic').onclick = async () => {
       const res = box.querySelector('.speak-res'); res.textContent = 'J\u2019écoute…';
-      try { const alts = await listen(lang); const r = checkAnswer(alts[0], [{ v: surface(lang, l.t), kind: lang === 'ar' ? 'arabic' : 'native' }]); finish(r.score >= 0.65, alts[0]); }
+      try { const alts = await listen(lang); const r = checkAnswer(alts[0], [{ v: surface(lang, l.t), kind: nativeKind(lang) }]); finish(r.score >= 0.65, alts[0]); }
       catch (e) { res.textContent = e.message; }
     };
   };
@@ -222,14 +223,14 @@ function runTravel(lang, t, level) {
       box.innerHTML = `<p class="muted small">Ta réponse :</p><div class="opts">${opts.map((o, k) => `<button class="opt" data-k="${k}"><span lang="${lang}" class="native">${esc(surface(lang, o.t))}</span>${level === 1 ? `<small>${esc(o.fr)}</small>` : ''}</button>`).join('')}</div>`;
       box.querySelectorAll('.opt').forEach(b => b.onclick = () => answer(opts[+b.dataset.k]));
     } else {
-      box.innerHTML = `<p class="muted small">Écris ta réponse (${lang === 'ja' ? 'kana/kanji ou rōmaji' : lang === 'zh' ? 'caractères ou pinyin' : 'arabe ou translittération'}) :</p><form class="type-form"><textarea class="type-in" rows="2" autocapitalize="off" autocorrect="off"></textarea><div class="row gap"><button type="button" class="btn ghost" data-help>Un indice</button><button class="btn primary">Envoyer</button></div></form><p class="hint-txt muted small"></p>`;
+      box.innerHTML = `<p class="muted small">Écris ta réponse (${PRON_HINT[lang]}) :</p><form class="type-form"><textarea class="type-in" rows="2" autocapitalize="off" autocorrect="off"></textarea><div class="row gap"><button type="button" class="btn ghost" data-help>Un indice</button><button class="btn primary">Envoyer</button></div></form><p class="hint-txt muted small"></p>`;
       box.querySelector('[data-help]').onclick = () => { const good = n.opts.find(o => o.ok); box.querySelector('.hint-txt').textContent = 'Idée : ' + good.fr; };
       box.querySelector('form').onsubmit = ev => {
         ev.preventDefault();
         const v = box.querySelector('textarea').value;
         let best = null, bestScore = 0;
         for (const o of n.opts) {
-          const r = checkAnswer(v, [{ v: surface(lang, o.t), kind: lang === 'ar' ? 'arabic' : 'native' }, { v: pron(lang, o.t), kind: lang === 'ja' ? 'romaji' : lang === 'zh' ? 'pinyin' : 'translit' }]);
+          const r = checkAnswer(v, [{ v: surface(lang, o.t), kind: nativeKind(lang) }, { v: pron(lang, o.t), kind: PRON_KIND[lang] }]);
           if (r.score > bestScore) { bestScore = r.score; best = o; }
         }
         answer(best && bestScore >= 0.6 ? best : null, v, bestScore);
@@ -291,49 +292,102 @@ export function viewCulture(id) {
 }
 
 // ---------- Music Lab ----------
+const LYR_LANGS = ['ja', 'zh', 'ko', 'ar'];
+const SEARCH_WORD = { ja: '歌詞', zh: '歌词', ko: '가사', ar: 'كلمات' };
+const ABOVE = { ja: 'Furigana', zh: 'Pinyin au-dessus', ko: '', ar: '' };
+const LINE = { ja: 'Rōmaji', zh: 'Pinyin', ko: 'Romanisation', ar: 'Translittération' };
+const WHAT = {
+  ja: 'les kanji avec leur lecture en <b>furigana</b>, une ligne en <b>rōmaji</b>, chaque mot découpé (verbes conjugués regroupés, avec leur forme de dictionnaire)',
+  zh: 'les caractères découpés en <b>mots</b>, avec le <b>pinyin</b> au-dessus et une ligne de pinyin complète',
+  ko: 'le hangeul découpé en <b>mots et particules</b>, avec une ligne de <b>romanisation</b> qui applique les vraies règles de prononciation (liaisons, nasalisations…)',
+  ar: 'chaque mot relié au dictionnaire, avec la translittération des mots connus ou vocalisés'
+};
+function allLyrics() { return Object.entries(store.state.langs).flatMap(([l, x]) => (x.user.lyrics || []).map(y => ({ y, l }))); }
+function songLyrics(songId) { return allLyrics().find(o => o.y.songId === songId); }
+function lyrSettings() { return store.state.settings.lyr || (store.state.settings.lyr = { ruby: true, rom: true, fr: true }); }
+function parseLyrics(text, frText, dropLatin, lang) {
+  const out = []; let gap = false;
+  const native = { ja: /[\u3040-\u30ff\u3400-\u9fff]/, zh: /[\u3400-\u9fff]/, ko: /[\uac00-\ud7af\u1100-\u11ff]/, ar: /[\u0600-\u06ff]/ }[lang];
+  for (const raw of text.split('\n')) {
+    const t = raw.trim();
+    if (!t) { gap = out.length > 0; continue; }
+    if (dropLatin && native && !native.test(t)) continue;
+    out.push(gap ? { t, gap: true } : { t }); gap = false;
+  }
+  const frs = (frText || '').split('\n').map(x => x.trim()).filter(Boolean);
+  out.forEach((x, i) => { if (frs[i]) x.fr = frs[i]; });
+  return out.slice(0, 150);
+}
+function lyricsForm(lang, prefill = {}) {
+  const ph = { ja: '例：夜空を見上げて…', zh: '例如：我还是想你…', ko: '예: 너를 기다리는 밤…', ar: 'مثال: …' }[lang] || '';
+  return `<form id="lyr-f" class="form">
+    <label>Paroles (une ligne par vers)<textarea name="lines" rows="9" required lang="${lang}" placeholder="${ph}">${esc(prefill.lines || '')}</textarea></label>
+    <details ${prefill.fr ? 'open' : ''}><summary class="small">Ajouter une traduction française (facultatif)</summary><label class="small">Même nombre de lignes, dans le même ordre<textarea name="fr" rows="6">${esc(prefill.fr || '')}</textarea></label></details>
+    <label class="check small"><input type="checkbox" name="drop"> Retirer les lignes sans écriture ${META[lang] ? META[lang].name.toLowerCase() : ''} (si tu as collé la romanisation ou une traduction avec)</label>
+    <button class="btn primary big">${prefill.lines ? 'Enregistrer' : 'Décortiquer les paroles'}</button>
+  </form>`;
+}
+
 export function viewMusic() {
-  const lang = cur(), L = store.lang(lang);
+  const lang = cur();
   const groups = [...new Set(songs.map(s => s.group))];
-  const lyrics = Object.values(store.state.langs).flatMap((x, i) => x.user.lyrics.map(y => ({ ...y })));
+  const all = allLyrics(), mine = all.filter(o => !o.y.songId), withLyr = new Set(all.map(o => o.y.songId).filter(Boolean));
   main().innerHTML = `${header('Music Lab', '#/explore')}
     <div class="page" data-lang="${lang}">
-      <div class="card"><h3>🎤 Mes paroles</h3><p class="muted small">Colle les paroles d\u2019une chanson (que tu as achetée, trouvée sur un site officiel…) : elles restent privées sur ton téléphone. L\u2019application les découpe, relie chaque mot au dictionnaire, et crée écoute, dictée, textes à trous et reconstitution.</p>
-        ${lyrics.length ? `<div class="list">${lyrics.map(y => `<a class="li" href="#/lyrics/${y.id}"><span>🎵</span><span><b>${esc(y.title)}</b><small>${esc(y.artist || '')} · ${META[y.lang].name} · ${y.lines.length} lignes</small></span><span class="chev">›</span></a>`).join('')}</div>` : ''}
-        <a class="btn primary" href="#/lyrics/new">＋ Ajouter des paroles</a></div>
+      <div class="card"><h3>🎤 Comprendre vraiment tes chansons</h3><p class="small">Ouvre une chanson et colle ses paroles une fois : l\u2019app les affiche <b>en kanji avec furigana + rōmaji</b> (japonais), <b>en caractères + pinyin</b> (mandarin), <b>en hangeul + romanisation</b> (coréen), relie chaque mot au dictionnaire, garde tes traductions et crée des exercices. Tout se fait hors ligne et reste privé sur ton téléphone.</p>
+        ${mine.length ? `<div class="list">${mine.map(({ y, l }) => `<a class="li" href="#/lyrics/${y.id}"><span>🎵</span><span><b>${esc(y.title)}</b><small>${esc(y.artist || '')} · ${META[l].name} · ${y.lines.length} lignes</small></span><span class="chev">›</span></a>`).join('')}</div>` : ''}
+        <a class="btn" href="#/lyrics/new">＋ Une autre chanson</a></div>
       <h3 class="sec">Thèmes musicaux</h3>
       <p class="muted small">Des phrases <b>originales</b> qui reprennent le vocabulaire et l\u2019émotion de tes chansons.</p>
       <div class="theme-row">${themes.map(t => `<a class="theme" href="#/theme/${t.id}"><span>${t.icon}</span><b>${esc(t.title)}</b></a>`).join('')}</div>
-      ${groups.map(g => `<h3 class="sec">${esc(g)}</h3><div class="list">${songs.filter(s => s.group === g).map(s => `<a class="li" href="#/song/${s.id}"><span class="lang-badge l-${s.lang}">${LANG_LABEL[s.lang].slice(0, 2).toUpperCase()}</span><span><b>${esc(s.title)}</b><small>${esc(s.artist)}${s.title_t ? ' · analyse du titre' : ''}</small></span><span class="chev">›</span></a>`).join('')}</div>`).join('')}
-      <p class="muted small center">Aucune parole protégée n\u2019est reproduite dans l\u2019application.</p>
+      ${groups.map(g => `<h3 class="sec">${esc(g)}</h3><div class="list">${songs.filter(s => s.group === g).map(s => `<a class="li" href="#/song/${s.id}"><span class="lang-badge l-${s.lang}">${LANG_LABEL[s.lang].slice(0, 2).toUpperCase()}</span><span><b>${esc(s.title)}</b><small>${esc(s.artist)}${withLyr.has(s.id) ? ' · 📝 paroles décortiquées' : ''}</small></span><span class="chev">›</span></a>`).join('')}</div>`).join('')}
+      <p class="muted small center">Aucune parole protégée n\u2019est intégrée à l\u2019application : ce sont celles que tu colles, gardées sur ton appareil.</p>
     </div>`;
 }
 
 export function viewSong(id) {
   const s = songs.find(x => x.id === id);
   if (!s) return go('#/music');
-  const tl = s.title_t ? 'ja' : null;
+  const o = songLyrics(id);
+  if (o) return lyricsPage(o.y, o.l, s);
+  const canLyr = LYR_LANGS.includes(s.lang);
+  const q = encodeURIComponent(`${s.title} ${s.artist !== '—' && s.artist !== 'Divers' ? s.artist : ''} ${SEARCH_WORD[s.lang] || 'lyrics'}`);
   main().innerHTML = `${header(s.artist, '#/music')}
-    <div class="page">
+    <div class="page" data-lang="${canLyr ? s.lang : cur()}">
       <div class="card"><span class="chip">${LANG_LABEL[s.lang]}</span><h2 class="song-t">${esc(s.title)}</h2><p class="muted">${esc(s.artist)}</p>${s.note ? `<p class="small">${esc(s.note)}</p>` : ''}
-      ${s.lang === 'ko' ? `<p class="small muted">Cette chanson est en <b>coréen</b>, qui n\u2019est pas (encore) l\u2019une des trois langues de ton parcours. Tu peux travailler son <b>thème</b> en japonais ou en mandarin ci-dessous, ou ajouter un passage de paroles dans une de tes langues.</p>` : ''}
       ${s.lang === 'en' ? `<p class="small muted">Chantée surtout en anglais : travaille plutôt son thème ci-dessous.</p>` : ''}</div>
       ${s.title_t ? `<div class="card" data-lang="ja"><h3>Comprendre le titre</h3><div class="big-sent">${sentenceHTML('ja', s.title_t, { ruby: true })} <button class="play mini" data-say="${esc(surface('ja', s.title_t))}" data-lang="ja">▶︎</button></div><p class="s-pron">${esc(pron('ja', s.title_t))}</p><p><b>${esc(s.title_fr)}</b></p><p class="small">${esc(s.title_note)}</p></div>` : ''}
+      ${canLyr ? `<div class="card"><h3>📝 Les paroles, décortiquées</h3>
+        <p class="small">Les paroles complètes sont protégées par le droit d\u2019auteur : je ne peux pas les intégrer dans l\u2019app. <b>Colle-les ici une fois</b> (elles restent privées sur ton téléphone) et l\u2019app affiche aussitôt ${WHAT[s.lang]}. Tu peux toucher chaque mot pour sa fiche.</p>
+        <p><a class="btn" href="https://www.google.com/search?q=${q}" target="_blank" rel="noopener">🔎 Trouver les paroles ↗</a></p>
+        ${lyricsForm(s.lang)}
+        ${s.lang === 'ja' ? '<p class="muted small">La toute première analyse en japonais télécharge le dictionnaire (≈ 18 Mo, une seule fois — en Wi-Fi de préférence). Ensuite tout marche hors ligne.</p>' : ''}
+      </div>` : ''}
       <div class="card"><h3>Thèmes liés</h3><div class="theme-row">${s.themes.map(tid => { const t = themes.find(x => x.id === tid); return `<a class="theme" href="#/theme/${t.id}"><span>${t.icon}</span><b>${esc(t.title)}</b></a>`; }).join('')}</div></div>
-      ${s.lang === 'ja' ? `<div class="card"><h3>Travailler les paroles</h3><p class="muted small">Ajoute un extrait des paroles (privé, sur ton appareil) pour créer une leçon complète : vocabulaire, écoute, dictée, constructions grammaticales.</p><a class="btn" href="#/lyrics/new?title=${encodeURIComponent(s.title)}&artist=${encodeURIComponent(s.artist)}&lang=ja">＋ Ajouter un extrait</a></div>` : ''}
     </div>`;
+  const f = $('#lyr-f');
+  if (f) f.onsubmit = e => {
+    e.preventDefault();
+    const fd = Object.fromEntries(new FormData(f));
+    const lines = parseLyrics(fd.lines, fd.fr, !!fd.drop, s.lang);
+    if (!lines.length) return toast('Aucune ligne à analyser');
+    store.lang(s.lang).user.lyrics.push({ id: 'ly_' + uid(), lang: s.lang, songId: s.id, title: s.title, artist: s.artist, at: Date.now(), lines });
+    store.saveNow();
+    viewSong(id);
+  };
 }
 
 export function viewTheme(id) {
   const t = themes.find(x => x.id === id);
   if (!t) return go('#/music');
   const linked = songs.filter(s => s.themes.includes(id));
-  const lang = cur() === 'ar' ? 'ja' : cur();
+  const avail = ['ja', 'zh', 'ko'].filter(l => t[l]);
+  const order = avail.includes(cur()) ? [cur(), ...avail.filter(l => l !== cur())] : avail;
   const block = l => `<div class="card" data-lang="${l}"><h3>${META[l].name}</h3>${t[l].map(s => sentRow(l, s)).join('')}<button class="btn primary" data-train="${l}">S\u2019entraîner en ${META[l].name.toLowerCase()}</button></div>`;
   main().innerHTML = `${header(t.title, '#/music')}
     <div class="page">
-      <div class="card"><div class="sc-ico big">${t.icon}</div><p>${esc(t.desc)}</p><p class="muted small">Chansons liées : ${linked.map(s => esc(s.title)).join(' · ')}</p></div>
-      ${block(lang)}${block(lang === 'ja' ? 'zh' : 'ja')}
-      ${cur() === 'ar' ? '<p class="muted small">Les thèmes musicaux sont proposés en japonais et en mandarin, les langues de tes chansons.</p>' : ''}
+      <div class="card"><div class="sc-ico big">${t.icon}</div><p>${esc(t.desc)}</p><p class="muted small">Chansons liées : ${linked.map(s => `<a href="#/song/${s.id}">${esc(s.title)}</a>`).join(' · ')}</p></div>
+      ${order.map(block).join('')}
     </div>`;
   $$('[data-train]').forEach(b => b.onclick = () => {
     const l = b.dataset.train, sents = t[l];
@@ -350,26 +404,25 @@ function parseQuery() { const q = location.hash.split('?')[1] || ''; return Obje
 
 export function viewLyricsNew() {
   const q = parseQuery();
-  const lang = q.lang || (cur() === 'ar' ? 'ar' : cur());
+  const lang = LYR_LANGS.includes(q.lang) ? q.lang : (LYR_LANGS.includes(cur()) ? cur() : 'ja');
   main().innerHTML = `${header('Ajouter des paroles', '#/music')}
     <div class="page">
-      <form class="card form" id="f">
-        <label>Langue<select name="lang">${Object.entries(META).map(([k, m]) => `<option value="${k}" ${k === lang ? 'selected' : ''}>${m.name}</option>`).join('')}</select></label>
-        <label>Titre<input name="title" required value="${esc(q.title || '')}"></label>
-        <label>Artiste<input name="artist" value="${esc(q.artist || '')}"></label>
-        <label>Paroles (une ligne par vers)<textarea name="lines" rows="8" required placeholder="Colle ici un extrait des paroles"></textarea></label>
-        <label>Traduction française (facultatif, une ligne par vers, dans le même ordre)<textarea name="fr" rows="6"></textarea></label>
-        <p class="muted small">🔒 Les paroles restent sur ton appareil et ne sont jamais publiées. Utilise des textes auxquels tu as légitimement accès.</p>
-        <button class="btn primary big">Créer la leçon</button>
-      </form>
+      <div class="card form">
+        <label>Langue<select id="lang">${LYR_LANGS.map(k => `<option value="${k}" ${k === lang ? 'selected' : ''}>${META[k].name}</option>`).join('')}</select></label>
+        <label>Titre<input id="title" required value="${esc(q.title || '')}"></label>
+        <label>Artiste<input id="artist" value="${esc(q.artist || '')}"></label>
+      </div>
+      <div class="card">${lyricsForm(lang)}<p class="muted small">🔒 Les paroles restent sur ton appareil et ne sont jamais publiées.</p></div>
     </div>`;
-  $('#f').onsubmit = e => {
+  $('#lyr-f').onsubmit = e => {
     e.preventDefault();
     const fd = Object.fromEntries(new FormData(e.target));
-    const lines = fd.lines.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 80);
-    const frs = (fd.fr || '').split('\n').map(x => x.trim());
-    const item = { id: 'ly_' + uid(), lang: fd.lang, title: fd.title, artist: fd.artist, at: Date.now(), lines: lines.map((t, i) => ({ t, fr: frs[i] || '', r: '' })) };
-    store.lang(fd.lang).user.lyrics.push(item);
+    const l = $('#lang').value, title = $('#title').value.trim();
+    if (!title) { toast('Donne un titre à la chanson'); $('#title').focus(); return; }
+    const lines = parseLyrics(fd.lines, fd.fr, !!fd.drop, l);
+    if (!lines.length) return toast('Aucune ligne à analyser');
+    const item = { id: 'ly_' + uid(), lang: l, title, artist: $('#artist').value.trim(), at: Date.now(), lines };
+    store.lang(l).user.lyrics.push(item);
     store.saveNow();
     go('#/lyrics/' + item.id);
   };
@@ -379,57 +432,147 @@ function findLyrics(id) {
   for (const [l, L] of Object.entries(store.state.langs)) { const y = L.user.lyrics.find(x => x.id === id); if (y) return { y, l }; }
   return {};
 }
-function lyricLineHTML(lang, text) {
-  const seg = segment(lang, text);
-  return `<span class="sent ${lang === 'ar' ? 'rtl' : ''}" lang="${lang}">${seg.map(p => `<span class="tok ${p.id ? 'has' : ''}" data-tok="${esc(p.s)}" data-id="${esc(p.id || '')}">${esc(p.s)}</span>`).join(lang === 'ar' ? ' ' : '')}</span>`;
-}
 export function viewLyrics(id) {
-  const { y, l: lang } = findLyrics(id);
+  const { y, l } = findLyrics(id);
   if (!y) return go('#/music');
-  const known = new Set(y.lines.flatMap(x => segment(lang, x.t).filter(p => p.id).map(p => p.id)));
-  main().innerHTML = `${header(y.title, '#/music')}
+  if (y.songId && songs.find(s => s.id === y.songId)) return go('#/song/' + y.songId);
+  lyricsPage(y, l, null);
+}
+
+function lyTokHTML(lang, t) {
+  if (t.punct) return `<span class="punct">${esc(t.s)}</span>`;
+  const id = tokId(lang, t);
+  let inner = esc(t.s);
+  if (t.ruby) inner = t.ruby.map(q => q.r ? `<ruby>${esc(q.s)}<rt>${esc(q.r)}</rt></ruby>` : esc(q.s)).join('');
+  else if (lang === 'zh' && t.rom) inner = `<ruby>${esc(t.s)}<rt>${esc(t.rom)}</rt></ruby>`;
+  return `<span class="tok ${id ? 'has' : ''}" data-tok="${esc(t.s)}" data-id="${esc(id || '')}" data-rom="${esc(t.rom || '')}" data-kana="${esc(t.h || '')}" data-base="${esc(t.base || '')}">${inner}</span>`;
+}
+function lyLineHTML(lang, toks) {
+  return `<span class="sent ${lang === 'ar' ? 'rtl' : ''}" lang="${lang}">${toks.map((t, i) => ((lang === 'ko' && i && !t.j) || (lang === 'ar' && i) ? ' ' : '') + lyTokHTML(lang, t)).join('')}</span>`;
+}
+// Mots de la chanson : un par forme de dictionnaire (en coréen, sans les particules collées).
+function songWords(lang, ana) {
+  const seen = new Map();
+  for (const a of ana.lines) for (const t of a.toks) {
+    if (t.punct || (lang === 'ko' && t.j) || !/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0600-\u06ff]/.test(t.s)) continue;
+    if (lang === 'ja' && ['助詞', '助動詞', '記号'].includes(t.pos)) continue;
+    const id = tokId(lang, t), key = id || t.base || t.s;
+    if (!seen.has(key)) seen.set(key, { t, id, n: 0 });
+    seen.get(key).n++;
+  }
+  return [...seen.values()];
+}
+function wordRow(lang, { t, id, n }) {
+  const v = id && vocab(lang, id);
+  const r = (t.base && t.base !== t.s && !v ? `${t.s} : ` : '') + [t.h && t.h !== t.s ? t.h : '', t.rom].filter(Boolean).join(' · ');
+  return `<button class="wrow tok ${id ? 'has' : ''}" lang="${lang}" data-tok="${esc(t.s)}" data-id="${esc(id || '')}" data-rom="${esc(t.rom || '')}" data-kana="${esc(t.h || '')}" data-base="${esc(t.base || '')}"><span class="w-w">${esc(v ? v.w : (t.base || t.s))}</span><span class="w-r">${esc(r)}</span><span class="w-fr">${v ? esc(v.fr) : '<i>sens à noter</i>'}</span>${n > 1 ? `<span class="w-n">×${n}</span>` : ''}</button>`;
+}
+
+async function ensureAna(y, lang, status) {
+  const key = textKey(y.lines);
+  if (y.ana && y.ana.key === key) return y.ana;
+  if (lang === 'ja' && !kuromojiReady()) status('Chargement du dictionnaire japonais… (≈ 18 Mo la première fois, ensuite instantané et hors ligne)');
+  else status('Analyse des paroles…');
+  const lines = await analyzeLyrics(lang, y.lines);
+  y.ana = { key, lines };
+  store.save();
+  return y.ana;
+}
+
+function lyricsPage(y, lang, song) {
+  const set = lyrSettings();
+  const back = '#/music';
+  const toggles = [ABOVE[lang] && ['ruby', ABOVE[lang]], ['rom', LINE[lang]], ['fr', 'Traduction']].filter(Boolean);
+  main().innerHTML = `${header(song ? song.artist : y.title, back)}
     <div class="page" data-lang="${lang}">
-      <p class="muted">${esc(y.artist || '')} · ${META[lang].name} · ${known.size} mot(s) reconnus par le dictionnaire</p>
-      <div class="row gap wrap"><button class="btn primary" id="train">S\u2019entraîner</button>${hasKey() ? '<button class="btn" id="ai-all">✨ Analyser avec l\u2019IA</button>' : ''}<button class="btn ghost" id="del">Supprimer</button></div>
-      <div class="lyrics">${y.lines.map((x, i) => `<div class="srow" data-i="${i}"><div class="s-main">${lyricLineHTML(lang, x.t)}</div><div class="s-sub">${x.r ? `<span class="s-pron">${esc(x.r)}</span>` : ''}${x.fr ? `<span class="s-fr">${esc(x.fr)}</span>` : ''}${x.note ? `<span class="small">${esc(x.note)}</span>` : ''}</div><div class="s-audio"><button class="play mini" data-say="${esc(x.t)}" data-lang="${lang}">▶︎</button><button class="play mini slow" data-say-slow="${esc(x.t)}" data-lang="${lang}">🐢</button>${hasKey() ? `<button class="mini-btn" data-ai="${i}">✨</button>` : ''}</div></div>`).join('')}</div>
-      ${!hasKey() ? '<p class="muted small">Astuce : avec une clé API (Réglages), chaque ligne peut être analysée (prononciation, traduction, grammaire) et ses mots ajoutés au dictionnaire.</p>' : ''}
-      ${known.size ? `<div class="card"><h3>Mots reconnus</h3><div class="vgrid">${[...known].map(i => vocabCard(lang, i)).join('')}</div></div>` : ''}
+      <div class="card"><span class="chip">${META[lang].name}</span><h2 class="song-t">${esc(y.title)}</h2><p class="muted">${esc(y.artist || '')}</p>${song && song.note ? `<p class="small">${esc(song.note)}</p>` : ''}
+        <div class="row gap wrap mt"><button class="btn primary" id="train">🎯 S\u2019entraîner</button>${hasKey() ? '<button class="btn" id="ai-all">✨ Traduire & expliquer (IA)</button>' : ''}<button class="btn ghost" id="edit">✏️ Modifier</button><button class="btn ghost" id="del">🗑</button></div></div>
+      <div class="lyr-tools">${toggles.map(([k, lb]) => `<button class="chip-btn ${set[k] ? 'on' : ''}" data-tg="${k}">${esc(lb)}</button>`).join('')}</div>
+      <div id="lyr-body" class="lyr ${set.ruby ? '' : 'no-ruby'} ${set.rom ? '' : 'no-rom'} ${set.fr ? '' : 'no-fr'}"><p class="muted center" id="lyr-status">Analyse des paroles…</p></div>
+      ${!hasKey() ? `<p class="muted small">Traduction : écris la tienne ligne par ligne avec ✏️, ou ajoute une clé API (Réglages) pour une traduction et des explications de grammaire automatiques. Les lectures et la romanisation, elles, sont calculées hors ligne, sans clé.</p>` : ''}
+      <div class="card" id="lyr-words"></div>
+      ${song ? `<div class="card"><h3>Thèmes liés</h3><div class="theme-row">${song.themes.map(tid => { const t = themes.find(x => x.id === tid); return `<a class="theme" href="#/theme/${t.id}"><span>${t.icon}</span><b>${esc(t.title)}</b></a>`; }).join('')}</div></div>` : ''}
+      <p class="muted small center">${lang === 'ja' ? 'Analyse : kuromoji (dictionnaire IPADIC).' : lang === 'zh' ? 'Pinyin : pinyin-pro · découpage en mots : liste CC-CEDICT (CC BY-SA 4.0).' : ''} Les lectures automatiques peuvent se tromper sur les noms propres ou les lectures poétiques.</p>
     </div>`;
-  $('#del').onclick = async () => { if (await confirmBox('Supprimer ces paroles de ton appareil ?', 'Supprimer')) { const arr = store.lang(lang).user.lyrics; arr.splice(arr.indexOf(y), 1); store.saveNow(); go('#/music'); } };
-  const analyze = async (i) => {
-    const x = y.lines[i];
-    toast('Analyse en cours…');
-    try {
-      const r = await analyzeLine(lang, x.t);
-      x.r = r.reading; x.fr = x.fr || r.translation; x.note = r.grammar;
-      addWordsToUserVocab(lang, r.words, x.t, r.translation);
-      store.saveNow();
-      return true;
-    } catch (e) { toast(e.message, 4000); return false; }
-  };
-  $$('[data-ai]').forEach(b => b.onclick = async () => { b.disabled = true; if (await analyze(+b.dataset.ai)) viewLyrics(id); else b.disabled = false; });
-  const all = $('#ai-all');
-  if (all) all.onclick = async () => { all.disabled = true; for (let i = 0; i < y.lines.length; i++) if (!y.lines[i].r) { if (!(await analyze(i))) break; } viewLyrics(id); };
-  $('#train').onclick = () => {
-    const sents = y.lines.map(x => ({ raw: x.t, fr: x.fr }));
-    const ex = [];
-    for (const s of sents) {
-      const seg = segment(lang, s.raw);
-      const parts = seg.map(p => p.s);
-      // texte à trous sur un mot reconnu
-      const cands = seg.map((p, i) => ({ p, i })).filter(o => o.p.id);
-      if (cands.length) {
-        const { p, i } = pick(cands, 1)[0];
-        const pool = Object.keys(DATA[lang].vocab).filter(k => vocab(lang, k).pos === vocab(lang, p.id).pos && vocab(lang, k).w !== p.s);
-        const ds = pick(pool, 3).map(k => vocab(lang, k).w);
-        ex.push({ k: 'mcq', lang, skill: 'listening', item: { id: p.id, dir: 'prod' }, prompt: { label: 'Écoute et complète', audio: s.raw, canSlow: true, bigNative: parts.map((x, j) => j === i ? '＿＿' : x).join(lang === 'ar' ? ' ' : ''), sub: s.fr }, opts: shuffle([p.s, ...ds]).map(w => ({ t: w, v: w, native: true })), ans: p.s });
-      }
-      if (parts.length >= 2 && parts.length <= 9) ex.push({ k: 'order', lang, skill: 'writing', prompt: { label: 'Reconstitue le vers', audio: s.raw, big: s.fr || '', fr: true }, tiles: shuffle(parts.map((x, i) => x + '\u2063' + i)), ans: parts, joiner: lang === 'ar' ? ' ' : '', show: s.raw, say: s.raw });
+  const body = $('#lyr-body');
+  $$('[data-tg]').forEach(b => b.onclick = () => { const k = b.dataset.tg; set[k] = !set[k]; b.classList.toggle('on', set[k]); body.classList.toggle('no-' + k, !set[k]); store.save(); });
+  const rerender = () => (song ? viewSong(song.id) : lyricsPage(y, lang, null));
+  $('#del').onclick = async () => { if (await confirmBox('Supprimer ces paroles de ton appareil ?', 'Supprimer')) { const arr = store.lang(lang).user.lyrics; arr.splice(arr.indexOf(y), 1); store.saveNow(); song ? viewSong(song.id) : go('#/music'); } };
+  $('#edit').onclick = () => sheet(`<h3>Modifier les paroles</h3>${lyricsForm(lang, { lines: y.lines.map(x => (x.gap ? '\n' : '') + x.t).join('\n'), fr: y.lines.map(x => x.fr || '—').join('\n') })}`, {
+    onMount: s => { s.querySelector('#lyr-f').onsubmit = e => {
+      e.preventDefault(); const fd = Object.fromEntries(new FormData(e.target));
+      const lines = parseLyrics(fd.lines, fd.fr, !!fd.drop, lang).map(x => ({ ...x, fr: x.fr === '—' ? '' : x.fr }));
+      if (!lines.length) return toast('Aucune ligne');
+      lines.forEach(x => { const old = y.lines.find(o => o.t === x.t); if (old && old.note) x.note = old.note; });
+      y.lines = lines; y.ana = null; store.saveNow(); closeSheet(); rerender();
+    }; }
+  });
+  ensureAna(y, lang, msg => { const st = $('#lyr-status'); if (st) st.textContent = msg; }).then(ana => {
+    if (!document.body.contains(body)) return;
+    body.innerHTML = y.lines.map((x, i) => { const a = ana.lines[i]; return `<div class="lyl ${x.gap ? 'gap' : ''}" data-i="${i}" data-fr="${esc(x.fr || '')}">
+      <div class="ly-main">${lyLineHTML(lang, a.toks)}</div>
+      <div class="ly-rom">${esc(a.rom)}</div>
+      ${x.fr ? `<div class="ly-fr">${esc(x.fr)}</div>` : ''}
+      ${x.note ? `<div class="ly-note">💡 ${esc(x.note)}</div>` : ''}
+      <div class="ly-act"><button class="play mini" data-say="${esc(x.t)}" data-lang="${lang}" aria-label="Écouter">▶︎</button><button class="play mini slow" data-say-slow="${esc(x.t)}" data-lang="${lang}" aria-label="Au ralenti">🐢</button><button class="mini-btn" data-ed="${i}" aria-label="Ma traduction">✏️</button>${hasKey() ? `<button class="mini-btn" data-ai="${i}" aria-label="Analyse IA">✨</button>` : ''}</div>
+    </div>`; }).join('');
+    const words = songWords(lang, ana), known = words.filter(w => w.id);
+    const unknown = words.filter(w => !w.id);
+    $('#lyr-words').innerHTML = `<h3>Les mots de la chanson</h3><p class="small muted">${words.length} mots différents · ${known.length} dans ton dictionnaire. Touche un mot pour sa fiche ; pour les autres, note leur sens et ils rejoignent tes révisions.</p>
+      ${known.length ? `<button class="btn" id="add-known">＋ Ajouter les ${known.length} mots connus à mes révisions</button>` : ''}
+      <div class="wlist">${[...known, ...unknown].map(w => wordRow(lang, w)).join('')}</div>`;
+    const ak = $('#add-known');
+    if (ak) ak.onclick = () => { let n = 0; known.forEach(w => { if (addToReview(lang, w.id)) n++; }); toast(n ? `${n} mot(s) ajouté(s) à tes révisions` : 'Ils y sont déjà'); };
+    $$('[data-ed]').forEach(b => b.onclick = () => { const x = y.lines[+b.dataset.ed]; sheet(`<h3>Ma traduction</h3><p lang="${lang}" class="big-sent">${esc(x.t)}</p><form id="ed" class="form"><label>Traduction<textarea name="fr" rows="2">${esc(x.fr || '')}</textarea></label><label>Note (expression, grammaire, image…)<textarea name="note" rows="2">${esc(x.note || '')}</textarea></label><button class="btn primary">Enregistrer</button></form>`, { onMount: s => { s.querySelector('#ed').onsubmit = e => { e.preventDefault(); x.fr = e.target.fr.value.trim(); x.note = e.target.note.value.trim(); store.saveNow(); closeSheet(); rerender(); }; } }); });
+    const analyze = async i => {
+      const x = y.lines[i];
+      try { const r = await analyzeLine(lang, x.t); x.fr = x.fr || r.translation; x.note = r.grammar; addWordsToUserVocab(lang, r.words, x.t, r.translation); store.saveNow(); return true; }
+      catch (e) { toast(e.message, 4000); return false; }
+    };
+    $$('[data-ai]').forEach(b => b.onclick = async () => { b.disabled = true; toast('Analyse en cours…'); if (await analyze(+b.dataset.ai)) rerender(); else b.disabled = false; });
+    const all = $('#ai-all');
+    if (all) all.onclick = async () => { all.disabled = true; for (let i = 0; i < y.lines.length; i++) { if (!y.lines[i].note) { all.textContent = `✨ ${i + 1}/${y.lines.length}…`; if (!(await analyze(i))) break; } } rerender(); };
+    $('#train').onclick = () => trainLyrics(y, lang, ana, song);
+  }).catch(err => {
+    body.innerHTML = `<div class="card warn"><p>${esc(err.message || String(err))}</p><button class="btn" id="retry">Réessayer</button></div>` + y.lines.map(x => `<div class="lyl ${x.gap ? 'gap' : ''}"><div class="ly-main" lang="${lang}">${esc(x.t)}</div>${x.fr ? `<div class="ly-fr">${esc(x.fr)}</div>` : ''}</div>`).join('');
+    $('#retry').onclick = rerender;
+    $('#train').onclick = () => toast('L\u2019analyse doit d\u2019abord réussir');
+  });
+}
+
+function trainLyrics(y, lang, ana, song) {
+  const ex = [];
+  const lines = y.lines.map((x, i) => ({ ...x, a: ana.lines[i] })).filter(x => x.a.toks.some(t => !t.punct));
+  const partsOf = toks => { const out = []; for (const t of toks) { if (t.punct) continue; if (lang === 'ko' && t.j && out.length) out[out.length - 1] += t.s; else out.push(t.s); } return out; };
+  const joiner = spaced(lang) ? ' ' : '';
+  for (const x of lines) {
+    const toks = x.a.toks;
+    const cands = toks.map((t, i) => ({ t, i, id: tokId(lang, t) })).filter(o => o.id && !o.t.punct && !(lang === 'ko' && o.t.j) && !(lang === 'ja' && o.t.pos === '助詞'));
+    if (cands.length) {
+      const { t, i, id } = pick(cands, 1)[0];
+      const v = vocab(lang, id);
+      const pool = Object.keys(DATA[lang].vocab).filter(k => vocab(lang, k).pos === v.pos && vocab(lang, k).w !== t.s && vocab(lang, k).w !== v.w);
+      const ds = pick(pool, 3).map(k => vocab(lang, k).w);
+      const shown = toks.map((u, j) => ((lang === 'ko' && j && !u.j) || (lang === 'ar' && j) ? ' ' : '') + (j === i ? '＿＿' : u.s)).join('');
+      ex.push({ k: 'mcq', lang, skill: 'listening', item: { id, dir: 'prod' }, prompt: { label: 'Écoute et complète le vers', audio: x.t, canSlow: true, bigNative: shown, sub: x.fr }, opts: shuffle([t.s, ...ds]).map(w => ({ t: w, v: w, native: true })), ans: t.s });
     }
-    pick(sents, Math.min(3, sents.length)).forEach(s => ex.push({ k: 'type', lang, skill: 'listening', prompt: { label: 'Dictée : écris le vers entendu', audio: s.raw, canSlow: true }, accept: [{ v: s.raw, kind: lang === 'ar' ? 'arabic' : 'native' }], show: esc(s.raw) + (s.fr ? `<br><small>${esc(s.fr)}</small>` : ''), long: true }));
-    if (!ex.length) return toast('Ajoute quelques lignes pour créer des exercices');
-    startSession({ kind: 'song', lang, refId: id, title: y.title, exercises: shuffle(ex).slice(0, 20), back: '#/lyrics/' + id });
-  };
+    const parts = partsOf(toks);
+    if (parts.length >= 2 && parts.length <= 9) ex.push({ k: 'order', lang, skill: 'writing', prompt: { label: 'Reconstitue le vers', audio: x.t, big: x.fr || '', fr: true }, tiles: shuffle(parts.map((p, i) => p + '\u2063' + i)), ans: parts, joiner, show: `${esc(x.t)}<br><small>${esc(x.a.rom)}</small>`, say: x.t });
+  }
+  const withFr = lines.filter(x => x.fr);
+  if (withFr.length >= 4) pick(withFr, Math.min(4, withFr.length)).forEach(x => {
+    const opts = shuffle([x.fr, ...pick(withFr.filter(o => o.fr !== x.fr).map(o => o.fr), 3)]);
+    ex.push({ k: 'mcq', lang, skill: 'reading', prompt: { label: 'Que veut dire ce vers ?', bigNative: x.t, sub: x.a.rom }, opts: opts.map(f => ({ t: f, v: f })), ans: x.fr });
+  });
+  if (lang === 'ja') {
+    const kw = []; const seen = new Set();
+    for (const x of lines) for (const t of x.a.toks) if (t.ruby && t.h && !seen.has(t.s)) { seen.add(t.s); kw.push({ t, line: x.t }); }
+    pick(kw, Math.min(5, kw.length)).forEach(({ t, line }) => ex.push({ k: 'type', lang, skill: 'reading', prompt: { label: 'Comment se lit ce mot ?', bigNative: t.s, sub: line }, accept: [{ v: t.h, kind: 'native' }, { v: t.rom, kind: 'romaji' }], show: `${esc(t.h)} · ${esc(t.rom)}`, placeholder: 'en kana ou en rōmaji' }));
+  }
+  pick(lines, Math.min(3, lines.length)).forEach(x => ex.push({ k: 'type', lang, skill: 'listening', prompt: { label: 'Dictée : écris le vers entendu', audio: x.t, canSlow: true }, accept: [{ v: x.t, kind: nativeKind(lang) }, { v: x.a.rom, kind: PRON_KIND[lang] }], show: `${esc(x.t)}<br><small>${esc(x.a.rom)}</small>${x.fr ? `<br><small>${esc(x.fr)}</small>` : ''}`, placeholder: PRON_HINT[lang], long: true }));
+  if (!ex.length) return toast('Ajoute quelques lignes pour créer des exercices');
+  const back = song ? '#/song/' + song.id : '#/lyrics/' + y.id;
+  startSession({ kind: 'song', lang, refId: y.id, title: y.title, exercises: shuffle(ex).slice(0, 24), back });
 }
 
 export function addWordsToUserVocab(lang, words, exText, exFr) {

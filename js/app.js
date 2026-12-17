@@ -20,12 +20,18 @@ export function currentLevel(lang) {
   return lvl;
 }
 export function levelLabel(lang) {
-  const l = currentLevel(lang);
+  const l = currentLevel(lang), est = store.lang(lang).placement?.est;
+  if (est && est !== 'Hangeul' && LEVELS.indexOf(est) > LEVELS.indexOf(l)) return `Niveau estimé ${est}${l ? ` · ${l} validé` : ' · à valider'}`;
   return l ? `${l} validé` : 'Débutant — niveau en construction';
 }
 export function chatLevel(lang) {
-  const l = currentLevel(lang);
-  return l === 'A1' ? 'A1 → A2' : l ? 'A1 (débutant ayant acquis l\u2019écriture)' : 'débutant absolu (utilise des phrases très courtes et simples)';
+  let l = currentLevel(lang);
+  const est = store.lang(lang).placement?.est;
+  if (est && LEVELS.indexOf(est === 'Hangeul' ? 'Débutant absolu' : est) > LEVELS.indexOf(l)) l = est === 'Hangeul' ? 'Débutant absolu' : est;
+  if (!l) return 'débutant absolu (utilise des phrases très courtes et simples)';
+  if (l === 'Débutant absolu') return 'A1 (débutant ayant acquis l\u2019écriture)';
+  const n = LEVELS.indexOf(l);
+  return `${l} → ${LEVELS[n + 1] || l} (vocabulaire et grammaire de ce niveau, phrases naturelles)`;
 }
 
 // ---------- Séances (persistantes) ----------
@@ -51,7 +57,7 @@ function viewSession() {
 }
 
 function finishSession(s, r) {
-  const L = store.lang(s.lang);
+  const lang = s.lang, L = store.lang(lang);
   const dur = Math.round((Date.now() - s.startedAt) / 1000);
   logHistory(s.lang, { type: s.kind, title: s.title, n: r.n, ok: r.ok, dur });
   let extra = '';
@@ -71,14 +77,24 @@ function finishSession(s, r) {
       L.evals[s.refId] = { score: r.acc, passed: passed || !!L.evals[s.refId]?.passed, at: Date.now(), detail, lastPassed: passed };
       extra = `<div class="card ${passed ? 'ok-card' : ''}"><h3>${passed ? '🎓 Niveau validé : ' + esc(s.refId) : 'Pas encore validé'}</h3><p>Il faut au moins 80 % au total et 60 % dans chaque compétence.</p>${skillBars(detail)}</div>`;
     } else {
-      const byLvl = [0, 0, 0], totLvl = [0, 0, 0];
+      const labels = DATA[lang].placementLevels || ['Écriture et sons de base', 'Bases A1', 'Au-delà'];
+      const byLvl = labels.map(() => 0), totLvl = labels.map(() => 0);
       s.exercises.forEach((e, i) => { const res = r.results[i]; if (!res || e.lvl == null) return; totLvl[e.lvl]++; if (res.ok) byLvl[e.lvl]++; });
       const rate = i => totLvl[i] ? byLvl[i] / totLvl[i] : 0;
-      let rec = 'Commence par la toute première unité (écriture et prononciation).';
-      if (rate(0) >= 0.8 && rate(1) >= 0.7) rec = 'Tu as de bonnes bases : révise rapidement les premières unités, puis concentre-toi sur la partie A1 et passe l\u2019évaluation « Débutant absolu ».';
-      else if (rate(0) >= 0.8) rec = 'L\u2019écriture semble acquise : fais les leçons d\u2019écriture en mode rapide, puis attaque l\u2019unité « Premiers pas ».';
-      L.placement = { at: Date.now(), score: r.acc, detail, rates: [rate(0), rate(1), rate(2)], rec };
-      extra = `<div class="card"><h3>Ton positionnement</h3>${skillBars(detail)}<p class="mt">Écriture et sons de base : <b>${pct(rate(0))}</b> · Bases A1 : <b>${pct(rate(1))}</b> · Au-delà : <b>${pct(rate(2))}</b></p><p class="mt">👉 ${esc(rec)}</p><p class="muted">Les éléments réussis ont été marqués comme « déjà vus » dans tes révisions : le parcours reprend quand même les fondamentaux, mais plus vite.</p></div>`;
+      let rec = 'Commence par la toute première unité (écriture et prononciation).', est = null;
+      if (DATA[lang].placementLevels) {
+        let ok = 0; while (ok < labels.length && rate(ok) >= (ok ? 0.7 : 0.8)) ok++;
+        est = ok ? labels[ok - 1] : null;
+        const units = DATA[lang].units;
+        const next = ok < labels.length ? units.find(u => u.level === LEVELS[ok]) : units[units.length - 1];
+        rec = ok === 0 ? rec : ok >= labels.length ? `Très bon niveau : tu maîtrises jusqu\u2019au ${labels[ok - 1]}. Survole les unités en mode intensif, passe les évaluations de niveau, et travaille surtout les scènes, le Music Lab et la conversation.`
+          : `Acquis jusqu\u2019au niveau ${labels[ok - 1]}. Passe rapidement les évaluations des niveaux acquis (onglet Niveaux) et reprends à l\u2019unité « ${next ? next.title : ''} ».`;
+      } else {
+        if (rate(0) >= 0.8 && rate(1) >= 0.7) rec = 'Tu as de bonnes bases : révise rapidement les premières unités, puis concentre-toi sur la partie A1 et passe l\u2019évaluation « Débutant absolu ».';
+        else if (rate(0) >= 0.8) rec = 'L\u2019écriture semble acquise : fais les leçons d\u2019écriture en mode rapide, puis attaque l\u2019unité « Premiers pas ».';
+      }
+      L.placement = { at: Date.now(), score: r.acc, detail, rates: labels.map((_, i) => rate(i)), rec, est };
+      extra = `<div class="card"><h3>Ton positionnement</h3>${skillBars(detail)}<p class="mt">${labels.map((lb, i) => `${esc(lb)} : <b>${pct(rate(i))}</b>`).join(' · ')}</p><p class="mt">👉 ${esc(rec)}</p><p class="muted">Les éléments réussis ont été marqués comme « déjà vus » dans tes révisions : le parcours reprend quand même les fondamentaux, mais plus vite.</p></div>`;
     }
   }
   store.state.session = null;
@@ -286,7 +302,7 @@ function viewPlacement() {
   const lang = cur(), d = DATA[lang], L = store.lang(lang);
   main().innerHTML = `${header('Test de positionnement', '#/course')}
     <div class="page" data-lang="${lang}"><div class="card"><h3>🧭 ${META[lang].name}</h3>
-    <p>${d.placement.length} questions, de l\u2019écriture de base jusqu\u2019au niveau A1-A2. Réponds sans chercher : se tromper est utile, cela permet de repérer tes lacunes.</p>
+    <p>${d.placement.length} questions, de l\u2019écriture de base jusqu\u2019au niveau ${d.placementLevels ? d.placementLevels[d.placementLevels.length - 1] : 'A1-A2'}. Réponds sans chercher : se tromper est utile, cela permet de repérer tes lacunes.</p>
     ${L.placement ? `<p class="muted">Dernier test : ${fmtDate(L.placement.at)} — ${pct(L.placement.score)}.</p>` : ''}
     <button class="btn primary big" id="start">Commencer</button></div></div>`;
   $('#start').onclick = () => {

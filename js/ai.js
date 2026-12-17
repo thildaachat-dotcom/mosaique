@@ -2,7 +2,7 @@
 // La clé API reste sur ton appareil : elle n'est jamais dans le code publié.
 import { store } from './store.js';
 
-const LANG_NAME = { ja: 'japonais', zh: 'chinois mandarin (caractères simplifiés, pinyin avec tons)', ar: 'arabe standard moderne (avec voyelles courtes / harakat)' };
+const LANG_NAME = { ja: 'japonais', zh: 'chinois mandarin (caractères simplifiés, pinyin avec tons)', ar: 'arabe standard moderne (avec voyelles courtes / harakat)', ko: 'coréen (hangeul, romanisation révisée)' };
 export const MODELS = [
   { id: 'claude-opus-5-5', label: 'Claude Opus 5.5 — le plus fin (≈ 4 $ / 20 $ par million de jetons)' },
   { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 — équilibré (≈ 2 $ / 10 $)' },
@@ -83,7 +83,7 @@ const ANALYZE_SCHEMA = {
     translation: { type: 'string' },
     literal: { type: 'string', description: 'Traduction mot à mot' },
     register: { type: 'string', description: 'Registre / contexte d\u2019usage (familier, poli, littéraire…)' },
-    words: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['w', 'r', 'fr', 'pos'], properties: { w: { type: 'string' }, r: { type: 'string', description: 'kana pour le japonais, pinyin pour le chinois, translittération pour l\u2019arabe' }, fr: { type: 'string' }, pos: { type: 'string' } } } },
+    words: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['w', 'r', 'fr', 'pos'], properties: { w: { type: 'string' }, r: { type: 'string', description: 'kana pour le japonais, pinyin pour le chinois, translittération pour l\u2019arabe, romanisation révisée pour le coréen' }, fr: { type: 'string' }, pos: { type: 'string' } } } },
     grammar: { type: 'string', description: 'Explication de la construction grammaticale en français' },
     culture: { type: 'string', description: 'Note culturelle éventuelle (vide sinon)' },
     examples: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['t', 'r', 'fr'], properties: { t: { type: 'string' }, r: { type: 'string' }, fr: { type: 'string' } } } }
@@ -93,7 +93,7 @@ const ANALYZE_SCHEMA = {
 export async function analyzeExpression(lang, text, source) {
   const system = `Tu es un professeur expert de ${LANG_NAME[lang]} pour une francophone. Analyse l'expression fournie (source : ${source || 'non précisée'}).
 Si l'expression semble être une phrase de série, d'anime ou de chanson, explique-la sans reproduire de longs passages protégés.
-Donne 2 exemples originaux et simples. Pour "words", découpe l'expression en mots ; pour le japonais "r" est en hiragana, pour le chinois en pinyin avec tons, pour l'arabe en translittération.`;
+Donne 2 exemples originaux et simples. Pour "words", découpe l'expression en mots ; pour le japonais "r" est en hiragana, pour le chinois en pinyin avec tons, pour l'arabe en translittération, pour le coréen en romanisation révisée.`;
   return ask({ system, messages: [{ role: 'user', content: text }], schema: ANALYZE_SCHEMA, maxTokens: 4000 });
 }
 

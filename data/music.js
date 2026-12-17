@@ -1,5 +1,5 @@
 // MUSIC LAB — références musicales (métadonnées uniquement, aucune parole protégée reproduite)
-// + thèmes de phrases pédagogiques originales, en japonais et en mandarin.
+// + thèmes de phrases pédagogiques originales, en japonais, en mandarin et en coréen.
 
 export const themes = [
   {
@@ -16,6 +16,13 @@ export const themes = [
       { t: '别 走 ！', fr: 'Ne pars pas !' },
       { t: '我 等 你 。', fr: 'Je t\u2019attends.' },
       { t: '我 永远 爱 你 。', fr: 'Je t\u2019aimerai pour toujours.' }
+    ],
+    ko: [
+      { t: '보고 싶어 .', fr: 'Tu me manques.' },
+      { t: '가지 마 .', fr: 'Ne pars pas.' },
+      { t: '너+를 기다릴게 .', fr: 'Je t\u2019attendrai.' },
+      { t: '마음+이 아파 .', fr: 'J\u2019ai mal au cœur.' },
+      { t: '울지 마 .', fr: 'Ne pleure pas.' }
     ]
   },
   {
@@ -32,6 +39,12 @@ export const themes = [
       { t: '我 不 怕:pà ！', fr: 'Je n\u2019ai pas peur !' },
       { t: '我们 一起 去 吧 。', fr: 'Allons-y ensemble.' },
       { t: '小心 ！', fr: 'Attention !' }
+    ],
+    ko: [
+      { t: '힘내 !', fr: 'Courage ! Tiens bon !' },
+      { t: '나+는 강해 .', fr: 'Je suis fort(e).' },
+      { t: '할 수 있어 !', fr: 'Tu peux le faire !' },
+      { t: '같이 가자 !', fr: 'Allons-y ensemble !' }
     ]
   },
   {
@@ -47,6 +60,12 @@ export const themes = [
       { t: '今天 的 月亮 很 圆:yuán 。', fr: 'La lune est bien ronde ce soir.' },
       { t: '晚安 。', fr: 'Bonne nuit.' },
       { t: '我 想 你 。', fr: 'Tu me manques.' }
+    ],
+    ko: [
+      { t: '오늘 밤 별+이 예뻐 .', fr: 'Les étoiles sont belles ce soir.' },
+      { t: '꿈+에서 만나자 .', fr: 'Retrouvons-nous en rêve.' },
+      { t: '잘 자 .', fr: 'Dors bien.' },
+      { t: '보고 싶어 .', fr: 'Tu me manques.' }
     ]
   },
   {
@@ -62,11 +81,18 @@ export const themes = [
       { t: '我 喜欢 你 。', fr: 'Tu me plais.' },
       { t: '你 这个 傻瓜 。', fr: 'Espèce d\u2019idiot(e).' },
       { t: '我们 一起 去 吧 。', fr: 'Allons-y ensemble.' }
+    ],
+    ko: [
+      { t: '너+를 좋아해 .', fr: 'Tu me plais.' },
+      { t: '사랑해 .', fr: 'Je t\u2019aime.' },
+      { t: '너+는 내 별+이야 .', fr: 'Tu es mon étoile.' },
+      { t: '같이 있고 싶어 .', fr: 'Je veux être avec toi.' },
+      { t: '약속할게 .', fr: 'Je te le promets.' }
     ]
   }
 ];
 
-// lang : langue principale de la chanson. 'ko' = coréen (pas encore un parcours de l'application).
+// lang : langue principale de la chanson.
 // title : analyse du titre uniquement (les titres ne sont pas des paroles).
 export const songs = [
   // ATEEZ

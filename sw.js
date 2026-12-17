@@ -1,10 +1,12 @@
 // Généré par tools/build-sw.mjs — ne pas modifier à la main.
-const VERSION = 'mosaique-d1ba2bfd84';
+const VERSION = 'mosaique-dd905aa770';
+const DICT = 'mosaique-dict-v1';
 const FILES = [
  "./",
  "./css/app.css",
  "./data/ar.js",
  "./data/ja.js",
+ "./data/ko.js",
  "./data/levels.js",
  "./data/music.js",
  "./data/zh.js",
@@ -17,6 +19,7 @@ const FILES = [
  "./js/app.js",
  "./js/content.js",
  "./js/exercises.js",
+ "./js/lyrics.js",
  "./js/speech.js",
  "./js/srs.js",
  "./js/store.js",
@@ -25,19 +28,25 @@ const FILES = [
  "./js/views-explore.js",
  "./js/views-tools.js",
  "./manifest.webmanifest",
- "./vendor/anthropic.mjs"
+ "./vendor/anthropic.mjs",
+ "./vendor/kuromoji/kuromoji.js",
+ "./vendor/pinyin-pro.mjs"
 ];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== DICT).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 // Cache d'abord (fonctionnement hors ligne), mise à jour en arrière-plan.
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  if (url.pathname.includes('/vendor/kuromoji/dict/') || url.pathname.endsWith('/vendor/zh-words.txt')) {
+    e.respondWith(caches.open(DICT).then(async cache => (await cache.match(e.request)) || fetch(e.request).then(r => { if (r.ok) cache.put(e.request, r.clone()); return r; })));
+    return;
+  }
   e.respondWith(caches.open(VERSION).then(async cache => {
     const hit = await cache.match(e.request, { ignoreSearch: true });
     const net = fetch(e.request).then(r => { if (r.ok) cache.put(e.request, r.clone()); return r; }).catch(() => null);

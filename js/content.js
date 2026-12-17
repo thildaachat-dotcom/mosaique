@@ -2,15 +2,21 @@
 import ja from '../data/ja.js';
 import zh from '../data/zh.js';
 import ar from '../data/ar.js';
+import ko from '../data/ko.js';
 import { store } from './store.js';
-import { kanaToRomaji, normArabic, esc } from './textutil.js';
+import { kanaToRomaji, normArabic, esc, hangulRoman } from './textutil.js';
 
-export const DATA = { ja, zh, ar };
+export const DATA = { ja, zh, ar, ko };
 export const META = {
   ja: { name: 'Japonais', native: '日本語', flag: '日', readingLabel: 'Kana / rōmaji' },
   zh: { name: 'Mandarin', native: '中文', flag: '中', readingLabel: 'Pinyin' },
-  ar: { name: 'Arabe', native: 'العربية', flag: 'ع', readingLabel: 'Translittération' }
+  ar: { name: 'Arabe', native: 'العربية', flag: 'ع', readingLabel: 'Translittération' },
+  ko: { name: 'Coréen', native: '한국어', flag: '한', readingLabel: 'Romanisation' }
 };
+export const PRON_KIND = { ja: 'romaji', zh: 'pinyin', ar: 'translit', ko: 'roman' };
+export const nativeKind = l => l === 'ar' ? 'arabic' : 'native';
+export const spaced = l => l === 'ar' || l === 'ko';
+export const PRON_HINT = { ja: 'kana, kanji ou rōmaji', zh: 'caractères ou pinyin (tons facultatifs)', ar: 'arabe ou translittération', ko: 'hangeul ou romanisation' };
 
 const index = {}, exact = {};
 function buildIndex(lang) {
@@ -20,8 +26,11 @@ function buildIndex(lang) {
   for (const [id, v] of Object.entries(DATA[lang].vocab)) { add(v.w, id); (v.forms || []).forEach(f => add(f, id)); [v.w, ...(v.forms || [])].forEach(f => { if (!ex.has(f)) ex.set(f, id); }); }
   index[lang] = byForm;
 }
+const PMAP = new Map();
+for (const id of (ko.particleIds || [])) { const v = ko.vocab[id]; [v.w, ...(v.forms || [])].forEach(f => { if (!PMAP.has(f)) PMAP.set(f, id); }); }
+export const koParticle = s => PMAP.get(s) || null;
 const keyOf = (lang, s) => lang === 'ar' ? normArabic(s) : s;
-Object.keys(DATA).forEach(l => { for (const [id, v] of Object.entries(DATA[l].vocab)) v.id = id; buildIndex(l); });
+Object.keys(DATA).forEach(l => { for (const [id, v] of Object.entries(DATA[l].vocab)) { v.id = id; if (l === 'ko' && !v.r) v.r = hangulRoman(v.w); } buildIndex(l); });
 
 export function vocab(lang, id) {
   return DATA[lang].vocab[id] || store.lang(lang).user.vocab[id] || null;
@@ -102,8 +111,12 @@ export function translitAr(word) {
 //   mot:lecture:id      → lecture forcée + renvoi vers une entrée
 const PUNCT = /^[。、！？!?,.，：:「」『』…"“”()（）—\-؟،؛.]+$/;
 export function tokens(lang, sentence) {
-  return sentence.trim().split(/[ \t\n]+/).map(raw => {
+  let raws = sentence.trim().split(/[ \t\n]+/);
+  if (lang === 'ko') raws = raws.flatMap(w => w.split('+').map((x, i) => i ? '\u0001' + x : x));
+  return raws.map(raw0 => {
+    const j = raw0[0] === '\u0001', raw = j ? raw0.slice(1) : raw0;
     if (PUNCT.test(raw)) return { s: raw, punct: true };
+    if (lang === 'ko') { const [s, r, id] = raw.split(':'); const vid = id || (j && PMAP.get(s)) || findByForm(lang, s); return { s, r: r || hangulRoman(s), id: vid, j }; }
     const [s, r, id] = raw.split(':');
     const vid = id || findByForm(lang, s);
     const v = vid ? vocab(lang, vid) : null;
@@ -114,11 +127,13 @@ export function tokens(lang, sentence) {
 export function surface(lang, sentence) {
   const t = tokens(lang, sentence);
   if (lang === 'ar') return t.map(x => x.s).join(' ').replace(/ ([؟،؛.!:])/g, '$1');
+  if (lang === 'ko') return t.map((x, i) => (i && !x.j && !x.punct ? ' ' : '') + x.s).join('');
   return t.map(x => x.s).join('');
 }
 export function reading(lang, sentence) {
   const t = tokens(lang, sentence);
   if (lang === 'ja') return t.map(x => x.punct ? x.s : x.r).join(' ').replace(/ ([。、！？])/g, '$1');
+  if (lang === 'ko') return hangulRoman(surface('ko', sentence));
   if (lang === 'zh') return t.map(x => x.punct ? x.s.replace('，', ',').replace('。', '.').replace('？', '?').replace('！', '!') : x.r).join(' ').replace(/ ([,.?!])/g, '$1');
   return t.map(x => x.punct ? x.s : (x.r || '')).join(' ').replace(/ ([؟،.!?,])/g, '$1').replace('؟', '?').replace('،', ',');
 }
@@ -134,10 +149,11 @@ export function pron(lang, sentence) {
 export function sentenceHTML(lang, sentence, { ruby = false } = {}) {
   const t = tokens(lang, sentence);
   const sep = lang === 'ar' ? ' ' : '';
-  return `<span class="sent ${lang === 'ar' ? 'rtl' : ''}" lang="${lang}">` + t.map(x => {
+  return `<span class="sent ${lang === 'ar' ? 'rtl' : ''}" lang="${lang}">` + t.map((x, i) => {
     if (x.punct) return `<span class="punct">${esc(x.s)}</span>`;
+    const pre = lang === 'ko' && i && !x.j ? ' ' : '';
     const inner = ruby && x.r && x.r !== x.s && lang !== 'ar' ? `<ruby>${esc(x.s)}<rt>${esc(lang === 'ja' ? x.r : x.r)}</rt></ruby>` : esc(x.s);
-    return `<span class="tok ${x.id ? 'has' : ''}" data-tok="${esc(x.s)}" data-id="${esc(x.id || '')}" data-r="${esc(x.r || '')}">${inner}</span>`;
+    return `${pre}<span class="tok ${x.id ? 'has' : ''}" data-tok="${esc(x.s)}" data-id="${esc(x.id || '')}" data-r="${esc(x.r || '')}">${inner}</span>`;
   }).join(sep) + '</span>';
 }
 
@@ -149,8 +165,28 @@ export function lessonsFlat(lang) {
 export function findLesson(lang, id) { return lessonsFlat(lang).find(l => l.id === id); }
 
 // Découpage d'un texte libre (paroles, expression) par correspondance la plus longue dans le dictionnaire.
+const KO_SUFFIX = ['에서는', '에서도', '한테서', '에게서', '으로는', '이에요', '이었어요', '였어요', '예요', '입니다', '에서', '에게', '한테', '으로', '까지', '부터', '처럼', '보다', '하고', '이랑', '은요', '는요', '이야', '은', '는', '이', '가', '을', '를', '에', '도', '의', '로', '와', '과', '랑', '야', '만', '요'];
 export function segment(lang, text) {
   const out = [];
+  if (lang === 'ko') {
+    for (const w of text.split(/\s+/).filter(Boolean)) {
+      const m = w.match(/^(.*?)([.,!?…~"'”“]*)$/), clean = m[1], tail = m[2];
+      let id = clean && findByForm(lang, clean);
+      if (id || !clean) { out.push({ s: clean || w, id }); }
+      else {
+        let done = false;
+        for (const suf of KO_SUFFIX) {
+          if (clean.length > suf.length && clean.endsWith(suf)) {
+            const stem = clean.slice(0, -suf.length), sid = findByForm(lang, stem);
+            if (sid) { out.push({ s: stem, id: sid }); out.push({ s: suf, id: PMAP.get(suf) || findByForm(lang, suf), j: true }); done = true; break; }
+          }
+        }
+        if (!done) out.push({ s: clean, id: null });
+      }
+      if (tail && clean) out.push({ s: tail, j: true, punct: true });
+    }
+    return out;
+  }
   if (lang === 'ar' || /\s/.test(text.trim()) && lang !== 'ja' && lang !== 'zh') {
     for (const w of text.split(/\s+/).filter(Boolean)) {
       const clean = w.replace(/[؟،؛.!?,]/g, '');
@@ -182,4 +218,14 @@ export function segment(lang, text) {
   }
   if (buf) out.push({ s: buf });
   return out;
+}
+
+// Rendu cliquable d'un découpage libre (segment).
+export function segHTML(lang, seg) {
+  return `<span class="sent ${lang === 'ar' ? 'rtl' : ''}" lang="${lang}">${seg.map((p, i) => {
+    const pre = spaced(lang) && i && !p.j ? ' ' : '';
+    if (p.punct) return pre + `<span class="punct">${esc(p.s)}</span>`;
+    const inner = p.r && p.r !== p.s ? `<ruby>${esc(p.s)}<rt>${esc(p.r)}</rt></ruby>` : esc(p.s);
+    return `${pre}<span class="tok ${p.id ? 'has' : ''}" data-tok="${esc(p.s)}" data-id="${esc(p.id || '')}">${inner}</span>`;
+  }).join('')}</span>`;
 }

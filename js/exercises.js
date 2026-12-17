@@ -1,5 +1,5 @@
 // Générateurs d'exercices + moteur d'exécution (reprise possible à tout moment).
-import { vocab, allVocab, tokens, surface, reading, pron, sentenceHTML, readingOf, romajiOf } from './content.js';
+import { vocab, allVocab, tokens, surface, reading, pron, sentenceHTML, readingOf, romajiOf, PRON_KIND, nativeKind, spaced, PRON_HINT } from './content.js';
 import { review, logSkill, getCard } from './srs.js';
 import { speak, listen, recognitionAvailable } from './speech.js';
 import { checkAnswer, esc, shuffle, pick, normCJK, normArabic, similarity, kataToHira } from './textutil.js';
@@ -12,18 +12,16 @@ export function pronOfVocab(lang, v) {
   return v.r || '';
 }
 function acceptFor(lang, v) {
-  const a = [{ v: v.w, kind: lang === 'ar' ? 'arabic' : 'native' }];
+  const a = [{ v: v.w, kind: nativeKind(lang) }];
   if (lang === 'ja') { a.push({ v: v.r || v.w, kind: 'native' }); a.push({ v: romajiOf(v), kind: 'romaji' }); }
-  if (lang === 'zh' && v.r) a.push({ v: v.r, kind: 'pinyin' });
-  if (lang === 'ar' && v.r) a.push({ v: v.r, kind: 'translit' });
-  (v.forms || []).forEach(f => a.push({ v: f, kind: lang === 'ar' ? 'arabic' : 'native' }));
+  else if (v.r) a.push({ v: v.r, kind: PRON_KIND[lang] });
+  (v.forms || []).forEach(f => a.push({ v: f, kind: nativeKind(lang) }));
   return a;
 }
 function acceptSentence(lang, s) {
-  const a = [{ v: surface(lang, s), kind: lang === 'ar' ? 'arabic' : 'native' }];
+  const a = [{ v: surface(lang, s), kind: nativeKind(lang) }];
   if (lang === 'ja') { a.push({ v: reading('ja', s), kind: 'native' }); a.push({ v: pron('ja', s), kind: 'romaji' }); }
-  if (lang === 'zh') a.push({ v: reading('zh', s), kind: 'pinyin' });
-  if (lang === 'ar') a.push({ v: reading('ar', s), kind: 'translit' });
+  else a.push({ v: reading(lang, s), kind: PRON_KIND[lang] });
   return a;
 }
 function distractors(lang, id, pool, n, field = 'fr') {
@@ -68,7 +66,7 @@ export function exListen(lang, id, pool) {
 }
 export function exType(lang, id) {
   const v = vocab(lang, id);
-  const hint = lang === 'ja' ? 'kana ou rōmaji' : lang === 'zh' ? 'caractères ou pinyin (tons facultatifs)' : 'arabe ou translittération';
+  const hint = PRON_HINT[lang];
   if (isScript(v)) {
     return { k: 'type', lang, skill: 'reading', item: { id, dir: 'rec' }, prompt: { label: 'Écris la prononciation en lettres latines', big: v.w, say: sayOf(lang, v) }, accept: [{ v: v.fr.split(/[ —(]/)[0], kind: 'fr' }, ...(v.alt || []).map(a => ({ v: a, kind: 'fr' }))], show: v.fr, placeholder: 'ex. ka' };
   }
@@ -102,9 +100,11 @@ export function exTone(lang, id) {
 
 // Phrases : { t, fr }
 export function exOrder(lang, s) {
-  const t = tokens(lang, s.t).filter(x => !x.punct).map(x => x.s);
+  let t = tokens(lang, s.t).filter(x => !x.punct);
+  if (lang === 'ko') t = t.reduce((a, x) => { if (x.j && a.length) a[a.length - 1] += x.s; else a.push(x.s); return a; }, []);
+  else t = t.map(x => x.s);
   if (t.length < 2 || t.length > 9) return null;
-  return { k: 'order', lang, skill: 'writing', prompt: { label: 'Reconstitue la phrase', big: s.fr, fr: true }, tiles: shuffle(t.map((x, i) => x + '\u2063' + i)), ans: t, joiner: lang === 'ar' ? ' ' : '', show: surface(lang, s.t), say: surface(lang, s.t) };
+  return { k: 'order', lang, skill: 'writing', prompt: { label: 'Reconstitue la phrase', big: s.fr, fr: true }, tiles: shuffle(t.map((x, i) => x + '\u2063' + i)), ans: t, joiner: spaced(lang) ? ' ' : '', show: surface(lang, s.t), say: surface(lang, s.t) };
 }
 export function exComprehend(lang, s, others) {
   const opts = shuffle([s.fr, ...pick(others.filter(o => o.fr !== s.fr).map(o => o.fr), 3)]).map(x => ({ t: x, v: x }));
@@ -115,7 +115,7 @@ export function exListenSentence(lang, s, others) {
   return { k: 'mcq', lang, skill: 'listening', prompt: { label: 'Écoute : que dit-on ?', audio: surface(lang, s.t) }, opts, ans: s.fr, after: s.t };
 }
 export function exDictation(lang, s) {
-  const hint = lang === 'ja' ? 'kana, kanji ou rōmaji' : lang === 'zh' ? 'caractères ou pinyin' : 'arabe ou translittération';
+  const hint = PRON_HINT[lang];
   return { k: 'type', lang, skill: 'listening', prompt: { label: 'Dictée : écris ce que tu entends', audio: surface(lang, s.t), canSlow: true }, accept: acceptSentence(lang, s.t), show: `${surface(lang, s.t)}<br><small>${esc(pron(lang, s.t))}</small><br><small>${esc(s.fr)}</small>`, placeholder: hint, long: true };
 }
 export function exTranslateSentence(lang, s) {
@@ -131,7 +131,7 @@ export function exCloze(lang, s) {
   const { x, i } = pick(cands, 1)[0];
   const pool = Object.keys(allVocab(lang)).filter(id => id !== x.id && vocab(lang, id).pos === vocab(lang, x.id)?.pos);
   const ds = pick(pool, 3).map(id => vocab(lang, id).w).filter(w => w !== x.s);
-  const sentence = t.map((y, j) => j === i ? '＿＿' : y.s).join(lang === 'ar' ? ' ' : '');
+  const sentence = lang === 'ko' ? t.map((y, j) => (j && !y.j && !y.punct ? ' ' : '') + (j === i ? '＿＿' : y.s)).join('') : t.map((y, j) => j === i ? '＿＿' : y.s).join(lang === 'ar' ? ' ' : '');
   return { k: 'mcq', lang, skill: 'reading', item: { id: x.id, dir: 'prod' }, prompt: { label: 'Complète la phrase', bigNative: sentence, sub: s.fr }, opts: shuffle([x.s, ...ds]).map(w => ({ t: w, v: w, native: true })), ans: x.s, after: s.t };
 }
 
