@@ -1,0 +1,46 @@
+// Généré par tools/build-sw.mjs — ne pas modifier à la main.
+const VERSION = 'mosaique-73997037ff';
+const FILES = [
+ "./",
+ "./css/app.css",
+ "./data/ar.js",
+ "./data/ja.js",
+ "./data/levels.js",
+ "./data/music.js",
+ "./data/zh.js",
+ "./icons/apple-touch-icon.png",
+ "./icons/icon-192.png",
+ "./icons/icon-512.png",
+ "./icons/icon-maskable-512.png",
+ "./index.html",
+ "./js/ai.js",
+ "./js/app.js",
+ "./js/content.js",
+ "./js/exercises.js",
+ "./js/speech.js",
+ "./js/srs.js",
+ "./js/store.js",
+ "./js/textutil.js",
+ "./js/ui.js",
+ "./js/views-explore.js",
+ "./js/views-tools.js",
+ "./manifest.webmanifest",
+ "./vendor/anthropic.mjs"
+];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+// Cache d'abord (fonctionnement hors ligne), mise à jour en arrière-plan.
+self.addEventListener('fetch', e => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  e.respondWith(caches.open(VERSION).then(async cache => {
+    const hit = await cache.match(e.request, { ignoreSearch: true });
+    const net = fetch(e.request).then(r => { if (r.ok) cache.put(e.request, r.clone()); return r; }).catch(() => null);
+    return hit || (await net) || (e.request.mode === 'navigate' ? cache.match('./index.html') : Response.error());
+  }));
+});
