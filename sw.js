@@ -1,5 +1,5 @@
 // Généré par tools/build-sw.mjs — ne pas modifier à la main.
-const VERSION = 'mosaique-73997037ff';
+const VERSION = 'mosaique-d1ba2bfd84';
 const FILES = [
  "./",
  "./css/app.css",

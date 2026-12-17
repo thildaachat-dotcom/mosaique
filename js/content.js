@@ -12,11 +12,12 @@ export const META = {
   ar: { name: 'Arabe', native: 'العربية', flag: 'ع', readingLabel: 'Translittération' }
 };
 
-const index = {};
+const index = {}, exact = {};
 function buildIndex(lang) {
-  const byForm = new Map();
+  const byForm = new Map(), ex = new Map();
+  exact[lang] = ex;
   const add = (form, id) => { const k = keyOf(lang, form); if (k && !byForm.has(k)) byForm.set(k, id); };
-  for (const [id, v] of Object.entries(DATA[lang].vocab)) { add(v.w, id); (v.forms || []).forEach(f => add(f, id)); }
+  for (const [id, v] of Object.entries(DATA[lang].vocab)) { add(v.w, id); (v.forms || []).forEach(f => add(f, id)); [v.w, ...(v.forms || [])].forEach(f => { if (!ex.has(f)) ex.set(f, id); }); }
   index[lang] = byForm;
 }
 const keyOf = (lang, s) => lang === 'ar' ? normArabic(s) : s;
@@ -29,7 +30,7 @@ export function allVocab(lang) {
   return { ...DATA[lang].vocab, ...store.lang(lang).user.vocab };
 }
 export function findByForm(lang, form) {
-  const id = index[lang].get(keyOf(lang, form));
+  const id = exact[lang].get(form) || index[lang].get(keyOf(lang, form));
   if (id) return id;
   for (const [uid, v] of Object.entries(store.lang(lang).user.vocab)) if (keyOf(lang, v.w) === keyOf(lang, form)) return uid;
   return null;
@@ -43,6 +44,58 @@ export function readingOf(lang, v) {
 }
 export function romajiOf(v) { return kanaToRomaji((v.r || v.w).replace(/\s/g, '')); }
 
+// Lecture d'une forme conjuguée (待って, どうした, 見ました…) à partir de l'entrée de base.
+const KANA = /^[\u3040-\u30ffー]+$/;
+export function jaFormReading(s, v) {
+  const r = v.r || v.w;
+  if (s === v.w) return r;
+  if (KANA.test(s)) return s;
+  let i = 0; while (i < s.length && i < v.w.length && s[i] === v.w[i]) i++;
+  if (v.w === '来る' && s[0] === '来') return ('まてた'.includes(s[1]) ? 'き' : 'こ') + s.slice(1);
+  const wTail = v.w.slice(i);
+  if (i > 0 && r.endsWith(wTail)) return r.slice(0, r.length - wTail.length) + s.slice(i);
+  return r;
+}
+
+// Translittération d'un mot arabe vocalisé (pour les formes qui diffèrent de l'entrée du dictionnaire).
+const HARAKAT = /[\u064B-\u0652\u0670]/;
+const AR_C = { 'ب': 'b', 'ت': 't', 'ث': 'th', 'ج': 'j', 'ح': 'ḥ', 'خ': 'kh', 'د': 'd', 'ذ': 'dh', 'ر': 'r', 'ز': 'z', 'س': 's', 'ش': 'sh', 'ص': 'ṣ', 'ض': 'ḍ', 'ط': 'ṭ', 'ظ': 'ẓ', 'ع': 'ʿ', 'غ': 'gh', 'ف': 'f', 'ق': 'q', 'ك': 'k', 'ل': 'l', 'م': 'm', 'ن': 'n', 'ه': 'h', 'و': 'w', 'ي': 'y', 'ء': 'ʾ', 'أ': 'ʾ', 'إ': 'ʾ', 'ؤ': 'ʾ', 'ئ': 'ʾ' };
+const SUN = 'تثدذرزسشصضطظلن';
+const AR_V = { '\u064E': 'a', '\u0650': 'i', '\u064F': 'u', '\u064B': 'an', '\u064D': 'in', '\u064C': 'un', '\u0652': '' };
+export function translitAr(word) {
+  let w = word.replace(/\u0640/g, '').replace(/([\u064B-\u0650\u0652])\u0651/g, '\u0651$1'), out = '', i = 0, last = '';
+  const isMark = c => /[\u064B-\u0652\u0670]/.test(c);
+  // article
+  const m = w.match(/^([وفبل][\u064E\u0650]?)?ا[\u064E]?ل\u0652?/);
+  if (m) {
+    const pre = m[1] ? ({ 'و': 'wa-', 'ف': 'fa-', 'ب': 'bi-', 'ل': 'li-' })[m[1][0]] : '';
+    const next = w[m[0].length];
+    if (next && SUN.includes(next) && next !== 'ل' && w[m[0].length + 1] === '\u0651') { out = pre + (pre ? '' : 'a') + AR_C[next] + '-' + AR_C[next]; i = m[0].length + 2; last = AR_C[next]; }
+    else { out = pre + (pre ? 'l-' : 'al-'); i = m[0].length; }
+  }
+  for (; i < w.length; i++) {
+    const c = w[i], nx = w[i + 1] || '';
+    if (c in AR_V) { out += AR_V[c]; continue; }
+    if (c === '\u0651') { out += last; continue; }
+    if (c === '\u0670') { out = out.endsWith('a') ? out.slice(0, -1) + 'ā' : out + 'ā'; continue; }
+    if (c === 'ا' || c === 'ى') {
+      if (i === 0) { if (c === 'ا' && !isMark(nx)) out += 'i'; continue; }
+      if (w[i - 1] === '\u064B' || nx === '\u064B') continue;
+      out = out.endsWith('a') ? out.slice(0, -1) + 'ā' : out + 'ā'; continue;
+    }
+    if (c === 'آ') { out += (i === 0 ? '' : 'ʾ') + 'ā'; continue; }
+    if (c === 'ة') { if (isMark(nx)) { out += 't'; last = 't'; } continue; }
+    if ((c === 'و' || c === 'ي') && !isMark(nx) && i > 0) {
+      const v = c === 'و' ? 'u' : 'i';
+      if (out.endsWith(v)) { out = out.slice(0, -1) + (v === 'u' ? 'ū' : 'ī'); continue; }
+    }
+    if ((c === 'أ' || c === 'إ') && i === 0) { if (c === 'إ' && !isMark(nx)) out += 'i'; continue; }
+    if (AR_C[c]) { out += AR_C[c]; last = AR_C[c]; continue; }
+    out += c;
+  }
+  return out;
+}
+
 // Format des phrases : jetons séparés par des espaces.
 //   mot                 → recherché dans le dictionnaire
 //   mot:lecture         → lecture forcée (ex. forme conjuguée)
@@ -54,7 +107,7 @@ export function tokens(lang, sentence) {
     const [s, r, id] = raw.split(':');
     const vid = id || findByForm(lang, s);
     const v = vid ? vocab(lang, vid) : null;
-    let reading = r || (v ? readingOf(lang, v) : (lang === 'ja' ? s : ''));
+    let reading = r || (v ? (lang === 'ja' ? jaFormReading(s, v) : lang === 'ar' && s !== v.w && HARAKAT.test(s) ? translitAr(s) : readingOf(lang, v)) : (lang === 'ja' ? s : lang === 'ar' && HARAKAT.test(s) ? translitAr(s) : ''));
     return { s, r: reading, id: vid };
   });
 }

@@ -287,7 +287,7 @@ export function viewSettings() {
       <div class="card"><h3>🔊 Audio</h3>
         <label>Vitesse de lecture : <b id="rv">${S.rate.toFixed(2)}</b><input type="range" min="0.6" max="1.3" step="0.05" value="${S.rate}" id="rate"></label>
         ${voices.map(({ l, v }) => `<div class="row between"><span>${META[l].name} : ${v ? esc(v.name) : '<span class="warn-t">aucune voix trouvée</span>'}</span><button class="btn small" data-test="${l}">Tester</button></div>`).join('')}
-        <p class="muted small">Les voix sont celles de ton iPhone et fonctionnent hors ligne. Pour une meilleure qualité : Réglages iOS → Accessibilité → Contenu énoncé → Voix → télécharge les voix « améliorées » en japonais, chinois et arabe.</p>
+        <p class="muted small">Les voix sont celles de ton iPhone et fonctionnent hors ligne. <b>Pas de son ?</b> Vérifie le mode silencieux (bouton sur le côté) et le volume. Pour une meilleure qualité : Réglages iOS → Accessibilité → Contenu énoncé → Voix → télécharge les voix « améliorées » en japonais, chinois et arabe.</p>
         <p class="muted small">Reconnaissance vocale : ${recognitionAvailable() ? '✅ disponible (évaluation approximative)' : '❌ non disponible dans ce navigateur — les exercices oraux sont remplacés par l\u2019écrit'}.</p></div>
 
       <div class="card"><h3>✨ Fonctions IA (facultatives)</h3>
