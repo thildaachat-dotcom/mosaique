@@ -159,4 +159,5 @@ export function searchDict(lang, q, limit = 60) {
   }
   return res.sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, limit).map(([, i]) => entryObj(lang, E[i]));
 }
+export function dictEntries(lang) { return cache[lang]?.d?.E || []; }
 export function dictSource(lang) { return cache[lang]?.d?.src || ''; }

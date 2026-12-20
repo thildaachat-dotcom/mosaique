@@ -20,7 +20,7 @@ export function viewDict() {
   const info = DICT_INFO[lang];
   main().innerHTML = `${header('Dictionnaire', '#/explore')}
     <div class="page" data-lang="${lang}">
-      <input class="search" id="q" type="search" placeholder="Chercher en français, ${META[lang].name.toLowerCase()}${lang !== 'ar' ? ' ou ' + ({ ja: 'rōmaji', zh: 'pinyin', ko: 'romanisation' })[lang] : ''}…" autocapitalize="off" autocorrect="off">
+      <input class="search" id="q" type="search" data-kb="${lang}" placeholder="Chercher en français, ${META[lang].name.toLowerCase()}${lang !== 'ar' ? ' ou ' + ({ ja: 'rōmaji', zh: 'pinyin', ko: 'romanisation' })[lang] : ''}…" autocapitalize="off" autocorrect="off">
       <div id="dict-state"></div>
       <div class="chips-row"><button class="chip on" data-f="all">Tout</button><button class="chip" data-f="fav">★ Favoris (${L.favs.length})</button><button class="chip" data-f="user">Mes mots (${Object.keys(L.user.vocab).length})</button></div>
       <div id="big"></div>
@@ -110,7 +110,7 @@ export function viewObsession() {
       <div class="card ob-intro"><p><b>Une réplique de C-drama t\u2019intrigue ? Une phrase de chanson t\u2019obsède ? Une expression d\u2019anime te plaît ?</b></p><p class="muted small">Colle-la ici : elle devient une fiche de vocabulaire, des exercices et des révisions espacées. Ta bibliothèque linguistique grandit avec tes passions.</p></div>
       <form class="card form" id="f">
         <label>Langue<select name="lang">${Object.entries(META).map(([k, m]) => `<option value="${k}" ${k === lang ? 'selected' : ''}>${m.name}</option>`).join('')}</select></label>
-        <label>L\u2019expression<textarea name="text" rows="2" required placeholder="ex. 我想你 / 一緒に帰ろう / إن شاء الله">${esc(q.text || '')}</textarea></label>
+        <label>L\u2019expression<textarea name="text" data-kb="${lang}" rows="2" required placeholder="ex. 我想你 / 一緒に帰ろう / إن شاء الله">${esc(q.text || '')}</textarea></label>
         <div class="grid2"><label>Source<select name="source">${SOURCES.map(s => `<option>${s}</option>`).join('')}</select></label><label>Œuvre (facultatif)<input name="work" placeholder="ex. Goblin, Naruto…"></label></div>
         <button class="btn primary big" type="submit">${hasKey() ? '✨ Analyser avec l\u2019IA' : 'Préparer la fiche'}</button>
         ${hasKey() ? '<button class="btn ghost" type="button" id="manual">Remplir moi-même (hors ligne)</button>' : '<p class="muted small">Sans clé API, l\u2019application reconnaît les mots de son dictionnaire et tu complètes le reste. Avec une clé (Réglages), l\u2019analyse complète est automatique.</p>'}
@@ -244,7 +244,7 @@ export function viewChat() {
       <div class="row gap"><select id="persona" class="grow">${PERSONAS[lang].map(p => `<option ${p === C.persona ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select><button class="btn small ghost" id="reset">Nouvelle</button></div>
       <p class="muted small">Niveau utilisé : ${esc(chatLevel(lang))}. Écris dans la langue (ou en français si tu bloques).</p>
       <div class="chat" id="chat">${C.msgs.map(msgHTML).join('') || `<p class="muted center">Écris un premier message, ou touche « Commencer ».</p><div class="center"><button class="btn" id="kick">Commencer la conversation</button></div>`}</div>
-      <form class="chat-in" id="f"><textarea id="in" rows="1" placeholder="${({ ja: '日本語で…', zh: '用中文…', ar: 'بالعربية…', ko: '한국어로…' })[lang]}" lang="${lang}"></textarea>${recognitionAvailable() ? '<button type="button" class="icon-btn" id="mic">🎙</button>' : ''}<button class="btn primary">Envoyer</button></form>
+      <form class="chat-in" id="f"><textarea id="in" data-kb="${lang}" rows="1" placeholder="${({ ja: '日本語で…', zh: '用中文…', ar: 'بالعربية…', ko: '한국어로…' })[lang]}" lang="${lang}"></textarea>${recognitionAvailable() ? '<button type="button" class="icon-btn" id="mic">🎙</button>' : ''}<button class="btn primary">Envoyer</button></form>
     </div>`;
   const chat = $('#chat');
   chat.scrollTop = chat.scrollHeight;

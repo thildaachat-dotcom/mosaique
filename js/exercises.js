@@ -245,9 +245,10 @@ export class Runner {
     this.autoplay(e);
   }
   rType(body, e) {
+    const kb = (e.accept || []).some(a => a.kind !== 'fr') ? ` data-kb="${e.lang}"` : '';
     body.innerHTML = this.promptHTML(e) + `
       <form class="type-form" autocomplete="off">
-        ${e.long ? `<textarea class="type-in" rows="2" placeholder="${esc(e.placeholder || '')}" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>` : `<input class="type-in" placeholder="${esc(e.placeholder || '')}" autocapitalize="off" autocorrect="off" spellcheck="false">`}
+        ${e.long ? `<textarea class="type-in"${kb} rows="2" placeholder="${esc(e.placeholder || '')}" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>` : `<input class="type-in"${kb} placeholder="${esc(e.placeholder || '')}" autocapitalize="off" autocorrect="off" spellcheck="false">`}
         <div class="row gap"><button type="button" class="btn ghost" data-act="idk">Je ne sais pas</button><button class="btn primary" type="submit">Vérifier</button></div>
       </form>`;
     const f = body.querySelector('form'), inp = body.querySelector('.type-in');

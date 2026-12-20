@@ -129,7 +129,7 @@ export function viewStudio() {
   const q = new URLSearchParams(location.hash.split('?')[1] || '').get('t') || '';
   main().innerHTML = `${header('Studio', '#/pron')}
     <div class="page" data-lang="${lang}">
-      <form id="st-f" class="row gap"><input name="t" lang="${lang}" value="${esc(q)}" placeholder="Une phrase en ${esc(META[lang].name.toLowerCase())}" style="flex:1" required><button class="btn primary">OK</button></form>
+      <form id="st-f" class="row gap"><input name="t" lang="${lang}" data-kb="${lang}" value="${esc(q)}" placeholder="Une phrase en ${esc(META[lang].name.toLowerCase())}" style="flex:1" required><button class="btn primary">OK</button></form>
       <p class="small muted">Astuce : touche 🎙 sur les fiches de mots et de sons pour t\u2019enregistrer directement.</p>
       <div id="st-rec" class="card"${q ? '' : ' hidden'}></div>
     </div>`;
@@ -166,7 +166,7 @@ export function viewTones() {
     <div class="page" data-lang="zh">
       <div class="card"><p>Chaque syllabe du mandarin a une mélodie : <b>1</b> haut et plat, <b>2</b> montant, <b>3</b> bas et creusé, <b>4</b> descendant. Choisis un mot, regarde la mélodie attendue, puis enregistre-toi : ta voix est analysée sur ton téléphone.</p></div>
       <div class="chips-row wrap">${DRILL.map(([w, p], i) => `<button class="chip" data-d="${i}" lang="zh">${w} <small>${p}</small></button>`).join('')}</div>
-      <form id="tn-f" class="row gap mt"><input name="t" lang="zh" placeholder="ou tape des caractères (1 à 4)" style="flex:1"><button class="btn">OK</button></form>
+      <form id="tn-f" class="row gap mt"><input name="t" lang="zh" data-kb="zh" placeholder="ou tape des caractères (1 à 4)" style="flex:1"><button class="btn">OK</button></form>
       <div id="tn" class="card mt" hidden></div>
     </div>`;
   const show = async w => {

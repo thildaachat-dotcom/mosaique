@@ -150,7 +150,7 @@ function rolePlay(lang, s, role, level) {
     const opts = shuffle([l.t, ...pick(others.filter(o => o !== l.t), 2)]);
     box.innerHTML = `<p class="muted small">À toi (${esc(cast[role].name)}) : dis en ${META[lang].name.toLowerCase()} :</p><p class="fr-big">« ${esc(l.fr)} »</p>
       ${level === 1 ? `<div class="opts">${opts.map((o, k) => `<button class="opt native" lang="${lang}" data-k="${k}">${esc(surface(lang, o))}</button>`).join('')}</div>`
-      : level === 2 ? `<form class="type-form"><input class="type-in" autocapitalize="off" autocorrect="off" placeholder="${PRON_HINT[lang]}"><button class="btn primary">Valider</button></form>`
+      : level === 2 ? `<form class="type-form"><input class="type-in" data-kb="${lang}" autocapitalize="off" autocorrect="off" placeholder="${PRON_HINT[lang]}"><button class="btn primary">Valider</button></form>`
       : `<button class="btn primary mic">🎙 Parler</button><p class="speak-res muted"></p>`}`;
     area.appendChild(box);
     box.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -225,7 +225,7 @@ function runTravel(lang, t, level) {
       box.innerHTML = `<p class="muted small">Ta réponse :</p><div class="opts">${opts.map((o, k) => `<button class="opt" data-k="${k}"><span lang="${lang}" class="native">${esc(surface(lang, o.t))}</span>${level === 1 ? `<small>${esc(o.fr)}</small>` : ''}</button>`).join('')}</div>`;
       box.querySelectorAll('.opt').forEach(b => b.onclick = () => answer(opts[+b.dataset.k]));
     } else {
-      box.innerHTML = `<p class="muted small">Écris ta réponse (${PRON_HINT[lang]}) :</p><form class="type-form"><textarea class="type-in" rows="2" autocapitalize="off" autocorrect="off"></textarea><div class="row gap"><button type="button" class="btn ghost" data-help>Un indice</button><button class="btn primary">Envoyer</button></div></form><p class="hint-txt muted small"></p>`;
+      box.innerHTML = `<p class="muted small">Écris ta réponse (${PRON_HINT[lang]}) :</p><form class="type-form"><textarea class="type-in" data-kb="${lang}" rows="2" autocapitalize="off" autocorrect="off"></textarea><div class="row gap"><button type="button" class="btn ghost" data-help>Un indice</button><button class="btn primary">Envoyer</button></div></form><p class="hint-txt muted small"></p>`;
       box.querySelector('[data-help]').onclick = () => { const good = n.opts.find(o => o.ok); box.querySelector('.hint-txt').textContent = 'Idée : ' + good.fr; };
       box.querySelector('form').onsubmit = ev => {
         ev.preventDefault();
@@ -323,7 +323,7 @@ function parseLyrics(text, frText, dropLatin, lang) {
 function lyricsForm(lang, prefill = {}) {
   const ph = { ja: '例：夜空を見上げて…', zh: '例如：我还是想你…', ko: '예: 너를 기다리는 밤…', ar: 'مثال: …' }[lang] || '';
   return `<form id="lyr-f" class="form">
-    <label>Paroles (une ligne par vers)<textarea name="lines" rows="9" required lang="${lang}" placeholder="${ph}">${esc(prefill.lines || '')}</textarea></label>
+    <label>Paroles (une ligne par vers)<textarea name="lines" rows="9" required lang="${lang}" data-kb="${lang}" placeholder="${ph}">${esc(prefill.lines || '')}</textarea></label>
     <details ${prefill.fr ? 'open' : ''}><summary class="small">Ajouter une traduction française (facultatif)</summary><label class="small">Même nombre de lignes, dans le même ordre<textarea name="fr" rows="6">${esc(prefill.fr || '')}</textarea></label></details>
     <label class="check small"><input type="checkbox" name="drop"> Retirer les lignes sans écriture ${META[lang] ? META[lang].name.toLowerCase() : ''} (si tu as collé la romanisation ou une traduction avec)</label>
     <button class="btn primary big">${prefill.lines ? 'Enregistrer' : 'Décortiquer les paroles'}</button>

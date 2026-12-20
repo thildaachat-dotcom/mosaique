@@ -130,3 +130,26 @@ const pack = (w, r, fr, en, pos) => [w, r || '', cut(fr, 70), cut(en, 80), pos |
     note: 'La liste officielle TOPIK ne distingue que « initial » (TOPIK I) et « intermédiaire et plus » (TOPIK II). La séparation 1 / 2 et 3–4 / 5–6 suit les niveaux A / B / C du NIKL.'
   });
 }
+
+// ---------- Arabe : vocabulaire essentiel par fréquence (pas d'examen officiel avec liste) ----------
+{
+  const j = JSON.parse(fs.readFileSync(path.join(ROOT, 'vendor/dict/ar.json'), 'utf8'));
+  const BANDS = [['Essentiel 1', 400], ['Essentiel 2', 800], ['Courant', 1300], ['Avancé', 2000]];
+  const seen = new Set(), words = [];
+  for (const e of j.e) {
+    const [w, voc, pos, fr, en] = e;
+    if (!fr || w.length < 2 || /nom propre|lettre|caractère/.test(pos) || /^[\u0600-\u06ff]*[a-z]/i.test(w)) continue;
+    const k = w.replace(/[\u064B-\u0652\u0670\u0640]/g, '');
+    if (seen.has(k)) continue;
+    seen.add(k);
+    words.push(pack(w, voc || '', fr, en, pos));
+    if (words.length >= BANDS.reduce((a, b) => a + b[1], 0)) break;
+  }
+  let o = 0;
+  const levels = BANDS.map(([id, n]) => { const w = words.slice(o, o + n); o += n; return { id, w }; });
+  write('ar', {
+    v: 1, exam: 'Essentiel', levels,
+    src: 'Fréquence et sens : Wiktionary et Wiktionnaire (CC BY-SA 4.0), via les données Langle',
+    note: 'L\u2019arabe n\u2019a pas d\u2019examen international avec une liste officielle de vocabulaire : ces leçons suivent la fréquence des mots (arabe standard moderne).'
+  });
+}

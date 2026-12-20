@@ -11,6 +11,7 @@ import * as X from './views-explore.js';
 import * as T from './views-tools.js';
 import * as E from './exam.js';
 import * as P from './views-pron.js';
+import * as K from './keyboard.js';
 
 const main = () => $('#main');
 
@@ -431,6 +432,7 @@ async function boot() {
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
   document.documentElement.dataset.lang = store.state.settings.lang;
   installGlobalHandlers();
+  K.installKeyboards();
   window.addEventListener('hashchange', render);
   render();
   setTimeout(() => import('./dict.js').then(d => d.warmDicts(store.state.settings.lang)), 1500);

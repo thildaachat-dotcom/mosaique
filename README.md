@@ -102,7 +102,7 @@ Chaque dictionnaire est téléchargé à la demande, puis gardé dans un cache d
 - Les leçons font 12 mots, du plus fréquent au plus rare.
 - Les mots d'une leçon commencée sont copiés dans la progression : les révisions marchent hors ligne.
 - Le test blanc tire 20 mots au hasard dans un niveau. Il ne modifie pas les révisions.
-- L'arabe n'a pas d'examen international avec une liste officielle de vocabulaire.
+- L'arabe n'a pas d'examen international avec une liste officielle de vocabulaire. Il a à la place un parcours « vocabulaire essentiel » de 4 500 mots, rangés par fréquence.
 
 ## Labo de prononciation
 
@@ -111,3 +111,14 @@ Chaque dictionnaire est téléchargé à la demande, puis gardé dans un cache d
 - `js/pitch.js` : enregistrement au micro (Web Audio) et détection de la hauteur de la voix (méthode NSDF), entièrement sur l'appareil. Pour le mandarin, la courbe est comparée aux tons attendus, après application des règles de sandhi.
 - La voix de synthèse du modèle ne peut pas être analysée, seule celle de l'utilisateur l'est.
 - Une note son par son demanderait un service payant (Azure Speech, Speechace…) et un serveur pour protéger la clé. Ce n'est pas intégré.
+
+## Mini-claviers
+
+`js/keyboard.js` ajoute un clavier intégré aux champs marqués `data-kb="<langue>"` :
+
+- coréen : hangeul en disposition standard (2-beolsik), les syllabes s'assemblent automatiquement ;
+- japonais : tableau des kana, avec touches dakuten, petits kana et passage en katakana ;
+- arabe : lettres et voyelles brèves (harakât) ;
+- mandarin : pinyin, touches de ton et suggestions de caractères (cours et grand dictionnaire).
+
+Le bouton ⌨︎ sous le champ passe du clavier intégré à celui du téléphone. Le choix est mémorisé.

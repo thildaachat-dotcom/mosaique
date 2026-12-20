@@ -452,3 +452,25 @@ details summary { cursor: pointer; margin: 6px 0; color: var(--accent); }
 .tone-res { list-style: none; padding: 0; margin: 10px 0 0; font-size: .92rem; }
 .tone-res li { padding: 4px 0; } .tone-res li.ok::before { content: '✅ '; } .tone-res li.bad::before { content: '⚠️ '; }
 .chips-row.wrap { flex-wrap: wrap; }
+
+/* Mini-claviers */
+.kb-toggle { display: inline-block; margin: 6px 0 0; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--line); background: var(--bg2); color: var(--fg); font-size: .8rem; }
+.kb { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; background: var(--bg2); border-top: 1px solid var(--line); padding: 6px 4px calc(6px + var(--safe-b, env(safe-area-inset-bottom))); box-shadow: 0 -6px 20px rgba(0,0,0,.12); user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.kb[hidden] { display: none; }
+.kb-open #main { padding-bottom: calc(var(--kbh, 260px) + 20px); }
+.kb-open #tabs { visibility: hidden; }
+.kb-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 4px 4px; }
+.kb-top > span:last-child { display: flex; gap: 4px; }
+.kr { display: flex; gap: 4px; justify-content: center; margin: 4px 0; }
+.kk { flex: 1 1 0; min-width: 0; max-width: 44px; height: 42px; border-radius: 8px; border: none; background: var(--bg); color: var(--fg); font-size: 1.15rem; box-shadow: 0 1px 0 rgba(0,0,0,.18); padding: 0; }
+.kk.wide { flex: 1.5 1 0; max-width: 80px; font-size: .85rem; }
+.kb-top .kk { height: 32px; flex: none; max-width: none; padding: 0 10px; }
+.kk.primary { background: var(--accent); color: #fff; }
+.kk.ghostbtn { background: transparent; box-shadow: none; border: 1px solid var(--line); }
+.kk.on { background: var(--accent); color: #fff; }
+.kk.ghost { background: transparent; box-shadow: none; }
+.kk.mark { font-size: 1.3rem; }
+.kk.tone { font-size: .9rem; max-width: 60px; }
+.kk.pressed { transform: scale(.94); background: var(--bg3); }
+.kcands { display: flex; gap: 6px; overflow-x: auto; min-height: 36px; align-items: center; padding: 0 4px; }
+.kc { flex: none; font-size: 1.3rem; padding: 2px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }

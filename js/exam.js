@@ -3,17 +3,18 @@
 // Les mots d'une leçon commencée sont copiés dans la progression (L.exam.vocab) : les révisions
 // fonctionnent ensuite hors ligne, même sans le fichier de listes.
 import { store } from './store.js';
-import { DATA, META, vocab } from './content.js';
+import { DATA, META, vocab, translitAr } from './content.js';
 import { getCard, category } from './srs.js';
 import { lessonExercises, exRecognize, exListen, exProduce } from './exercises.js';
-import { esc, shuffle, pick, hangulRoman } from './textutil.js';
+import { esc, shuffle, pick, hangulRoman, normArabic } from './textutil.js';
 import { $, cur, go, toast, header, vocabCard, pct } from './ui.js';
 import { startSession } from './app.js';
 
 export const EXAMS = {
   ja: { name: 'JLPT', full: 'Japanese-Language Proficiency Test', order: 'du N5 (débutant) au N1 (avancé)' },
   zh: { name: 'HSK', full: 'Hanyu Shuiping Kaoshi — HSK 3.0', order: 'du HSK 1 (débutant) au HSK 7–9 (avancé)' },
-  ko: { name: 'TOPIK', full: 'Test of Proficiency in Korean', order: 'du TOPIK 1 (débutant) au TOPIK 6 (avancé)' }
+  ko: { name: 'TOPIK', full: 'Test of Proficiency in Korean', order: 'du TOPIK 1 (débutant) au TOPIK 6 (avancé)' },
+  ar: { name: 'vocabulaire essentiel', full: 'Arabe standard moderne : les mots les plus fréquents', order: 'des 400 mots les plus courants aux 2 000 suivants', noExam: true }
 };
 export const SIZE = 12;
 const LEVELS_V = 1; // à incrémenter quand les listes sont reconstruites (cache durable)
@@ -31,10 +32,10 @@ const courseIndex = {};
 function courseId(lang, w, r) {
   if (!courseIndex[lang]) {
     const m = new Map();
-    for (const [id, v] of Object.entries(DATA[lang].vocab)) { if (!m.has(v.w)) m.set(v.w, []); m.get(v.w).push([id, v]); }
+    for (const [id, v] of Object.entries(DATA[lang].vocab)) { const k = lang === 'ar' ? normArabic(v.w) : v.w; if (!m.has(k)) m.set(k, []); m.get(k).push([id, v]); }
     courseIndex[lang] = m;
   }
-  const c = courseIndex[lang].get(w);
+  const c = courseIndex[lang].get(lang === 'ar' ? normArabic(w) : w);
   if (!c) return null;
   if (lang === 'ja' && r) { const hit = c.find(([, v]) => (v.r || v.w) === r); return hit ? hit[0] : null; }
   return c[0][0];
@@ -48,10 +49,11 @@ function toVocab(lang, e, level) {
   const [w, r, fr0, en, pos, hanja] = e;
   // sens courts pour les cartes et les QCM : deux sens au plus, sans majuscules d'origine (« ET », « OU »)
   const fr = (fr0 || '').split(/ ; /).slice(0, 2).map(x => x.length > 40 ? x.slice(0, 40).replace(/[ ,][^ ,]*$/, '') + '…' : x).join(' ; ').replace(/^[A-ZÀ-Ý]{2,}$/, m => m.toLowerCase());
-  const v = { w, r: lang === 'ko' ? hangulRoman(w) : r, fr: fr || `(anglais) ${en.split(/ ?; ?/)[0]}`, pos: pos || 'mot', exam: level };
+  const v = { w: lang === 'ar' ? (r || w) : w, r: lang === 'ko' ? hangulRoman(w) : lang === 'ar' ? translitAr(r || w) : r, fr: fr || `(anglais) ${en.split(/ ?; ?/)[0]}`, pos: pos || 'mot', exam: level };
   if (fr && en) v.note = 'EN : ' + en;
   if (hanja) v.note = [v.note, 'Hanja : ' + hanja].filter(Boolean).join(' · ');
   if (lang === 'ja' && r && r !== w) v.forms = [r];
+  if (lang === 'ar' && r && r !== w) { v.forms = [w]; v.say = r; }
   return v;
 }
 export function lessonsOf(level) {
@@ -92,19 +94,14 @@ function failed(title, back, err) {
 // ---------- Vue d'ensemble ----------
 export function viewExams() {
   const lang = cur(), ex = EXAMS[lang];
-  if (!ex) {
-    main().innerHTML = `${header('Examens', '#/course')}<div class="page" data-lang="${lang}"><div class="card"><h3>Arabe : pas d\u2019examen standard équivalent</h3>
-      <p class="muted">Il n\u2019existe pas pour l\u2019arabe d\u2019examen international unique avec une liste officielle de vocabulaire, comme le JLPT, le HSK ou le TOPIK. Les certifications existantes (ALPT, CIMA, examens universitaires) ne publient pas de liste de mots.</p>
-      <p>Pour progresser niveau par niveau, suis le <a href="#/course">parcours</a> (aligné sur le CECRL) et passe les <a href="#/levels">évaluations de niveau</a>. Le <a href="#/dict">grand dictionnaire</a> te sert pour tout le reste.</p></div></div>`;
-    return;
-  }
+  if (!ex) return go('#/course');
   loading(ex.name, '#/course');
   loadLevels(lang).then(data => {
     if (cur() !== lang || !/^#\/exam$/.test(location.hash)) return;
     const L = store.lang(lang);
-    main().innerHTML = `${header('Préparer le ' + ex.name, '#/course')}
+    main().innerHTML = `${header(ex.noExam ? 'Vocabulaire essentiel' : 'Préparer le ' + ex.name, '#/course')}
       <div class="page" data-lang="${lang}">
-        <div class="card hint"><b>${esc(ex.full)}</b><p class="muted small">${data.levels.reduce((a, l) => a + l.w.length, 0).toLocaleString('fr-FR')} mots officiels, ${esc(ex.order)}, en leçons de ${SIZE} mots classés du plus fréquent au plus rare. Chaque mot étudié entre dans tes révisions.</p></div>
+        <div class="card hint"><b>${esc(ex.full)}</b><p class="muted small">${data.levels.reduce((a, l) => a + l.w.length, 0).toLocaleString('fr-FR')} ${ex.noExam ? 'mots' : 'mots officiels'}, ${esc(ex.order)}, en leçons de ${SIZE} mots classés du plus fréquent au plus rare. Chaque mot étudié entre dans tes révisions.</p></div>
         ${data.levels.map((lv, li) => {
           const s = levelStats(lang, li, lv), t = L.examTests[lv.id];
           return `<a class="card exam-lvl" href="#/exam/${li}"><div class="row between"><h3>${esc(lv.id)}</h3><span class="chip">${s.words} mots</span></div>
@@ -132,7 +129,7 @@ export function viewExamLevel(li) {
     let shown = Math.max(30, (s.next < 0 ? 0 : s.next) + 10);
     const rows = () => ls.slice(0, shown).map((ws, n) => {
       const st = L.lessons[lessonKey(lang, li, n)];
-      return `<a class="lesson ${st?.done ? 'done' : ''}" href="#/xlesson/${li}/${n}"><span class="ln">${st?.done ? '✓' : n + 1}</span><span class="lt"><b lang="${lang}">${ws.slice(0, 4).map(e => esc(e[0])).join(' · ')}…</b><small>${ws.length} mots${st ? ` · meilleur score ${pct(st.best)}` : ''}</small></span><span class="chev">›</span></a>`;
+      return `<a class="lesson ${st?.done ? 'done' : ''}" href="#/xlesson/${li}/${n}"><span class="ln">${st?.done ? '✓' : n + 1}</span><span class="lt"><b lang="${lang}">${ws.slice(0, 4).map(e => esc(lang === 'ar' ? (e[1] || e[0]) : e[0])).join(' · ')}…</b><small>${ws.length} mots${st ? ` · meilleur score ${pct(st.best)}` : ''}</small></span><span class="chev">›</span></a>`;
     }).join('');
     main().innerHTML = `${header(lv.id, '#/exam')}
       <div class="page" data-lang="${lang}">
@@ -141,7 +138,7 @@ export function viewExamLevel(li) {
           <div class="row gap wrap">${s.next >= 0 ? `<a class="btn primary" href="#/xlesson/${li}/${s.next}">${s.done ? 'Continuer' : 'Commencer'} : leçon ${s.next + 1}</a>` : '<span class="chip">Toutes les leçons sont faites 🎉</span>'}
           <button class="btn" id="mock">📝 Test blanc (20 questions)${t ? ` · record ${pct(t.best)}` : ''}</button>
           ${s.seen ? '<button class="btn" id="rev-lvl">↻ Réviser les mots vus</button>' : ''}</div>
-          <p class="small muted">Le test blanc pioche au hasard dans tout le niveau, mots vus ou non : il estime la part du vocabulaire du ${esc(lv.id)} que tu connais déjà.</p></div>
+          <p class="small muted">Le test blanc pioche au hasard dans tout le niveau, mots vus ou non : il estime la part du vocabulaire de ce niveau que tu connais déjà.</p></div>
         <div class="lessons" id="xl">${rows()}</div>
         ${ls.length > shown ? `<button class="btn ghost" id="more">Afficher la suite (${ls.length - shown} leçons)</button>` : ''}
       </div>`;
@@ -197,5 +194,5 @@ export function examTeaser(lang) {
   if (!ex) return '';
   const L = store.lang(lang);
   const n = Object.keys(L.lessons).filter(k => k.startsWith(lang + '-x-') && L.lessons[k].done).length;
-  return `<a class="card exam-teaser" href="#/exam"><div><b>🎓 Préparer le ${ex.name}</b><p class="small muted">Vocabulaire officiel par niveau${n ? ` · ${n} leçon${n > 1 ? 's' : ''} faite${n > 1 ? 's' : ''}` : ''}</p></div><span class="chev">›</span></a>`;
+  return `<a class="card exam-teaser" href="#/exam"><div><b>🎓 ${ex.noExam ? 'Vocabulaire essentiel (4 500 mots)' : 'Préparer le ' + ex.name}</b><p class="small muted">${ex.noExam ? 'Les mots les plus fréquents, par paliers' : 'Vocabulaire officiel par niveau'}${n ? ` · ${n} leçon${n > 1 ? 's' : ''} faite${n > 1 ? 's' : ''}` : ''}</p></div><span class="chev">›</span></a>`;
 }
