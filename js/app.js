@@ -9,6 +9,7 @@ import { $, $$, cur, go, toast, sheet, closeSheet, confirmBox, header, vocabCard
 import { LEVELS, OBJECTIVES, EVAL_UNITS } from '../data/levels.js';
 import * as X from './views-explore.js';
 import * as T from './views-tools.js';
+import * as E from './exam.js';
 
 const main = () => $('#main');
 
@@ -64,6 +65,11 @@ function finishSession(s, r) {
   if (s.kind === 'lesson') {
     const prev = L.lessons[s.refId] || { attempts: 0, best: 0 };
     L.lessons[s.refId] = { done: true, best: Math.max(prev.best || 0, r.acc), at: Date.now(), attempts: (prev.attempts || 0) + 1 };
+  }
+  if (s.kind === 'examtest') {
+    const p = L.examTests[s.refId] || { best: 0, n: 0 };
+    L.examTests[s.refId] = { best: Math.max(p.best || 0, r.acc), last: r.acc, at: Date.now(), n: (p.n || 0) + 1 };
+    extra = `<div class="card"><h3>Test blanc ${esc(s.refId)}</h3><p>Estimation : tu connais environ <b>${pct(r.acc)}</b> du vocabulaire de ce niveau${r.acc >= 0.8 ? ' — c\u2019est un bon signe pour l\u2019examen côté vocabulaire.' : r.acc >= 0.5 ? '. Continue les leçons de ce niveau.' : '. Ce niveau est encore loin : avance leçon par leçon.'}</p><p class="muted small">Sur 20 mots tirés au hasard, l\u2019estimation varie de ± 10 points d\u2019un test à l\u2019autre. Ce test ne modifie pas tes révisions.</p></div>`;
   }
   if (s.kind === 'scene') { const p = L.scenes[s.refId] || {}; L.scenes[s.refId] = { done: true, best: Math.max(p.best || 0, r.acc), at: Date.now() }; }
   if (s.kind === 'culture') { const p = L.culture[s.refId] || {}; L.culture[s.refId] = { done: true, best: Math.max(p.best || 0, r.acc), at: Date.now() }; }
@@ -210,6 +216,7 @@ function viewCourse() {
   main().innerHTML = `${header('Parcours')}
     <div class="page" data-lang="${lang}">
       <div class="row gap wrap"><a class="btn" href="#/levels">🎯 Niveaux & objectifs</a><a class="btn" href="#/placement">🧭 Positionnement</a></div>
+      ${E.examTeaser(lang)}
       ${L.placement ? `<div class="card hint"><b>Recommandation</b><p class="muted">${esc(L.placement.rec)}</p></div>` : ''}
       ${d.units.map(u => {
         const done = u.lessons.filter(l => L.lessons[l.id]?.done).length;
@@ -360,6 +367,9 @@ const routes = [
   [/^#\/review$/, viewReview],
   [/^#\/placement$/, viewPlacement],
   [/^#\/levels$/, viewLevels],
+  [/^#\/exam$/, E.viewExams],
+  [/^#\/exam\/(\d+)$/, E.viewExamLevel],
+  [/^#\/xlesson\/(\d+)\/(\d+)$/, E.viewExamLesson],
   [/^#\/explore$/, X.viewExplore],
   [/^#\/scenes$/, X.viewScenes],
   [/^#\/scene\/([^/]+)(?:\/(\w+))?$/, X.viewScene],
@@ -385,7 +395,7 @@ const TABS = [['#/', 'Accueil', '⌂'], ['#/course', 'Cours', '❖'], ['#/review
 function tabbar() {
   const h = location.hash || '#/';
   const active = h === '#/' || h === '' ? '#/' : (TABS.find(t => t[0] !== '#/' && h.startsWith(t[0])) || [])[0] ||
-    (/(scene|travel|culture|music|song|theme|lyrics|chat|library|obsession|item|dict)/.test(h) ? '#/explore' : /lesson|levels|placement/.test(h) ? '#/course' : /settings/.test(h) ? '#/profile' : '');
+    (/(scene|travel|culture|music|song|theme|lyrics|chat|library|obsession|item|dict)/.test(h) ? '#/explore' : /lesson|levels|placement|exam/.test(h) ? '#/course' : /settings/.test(h) ? '#/profile' : '');
   $('#tabs').innerHTML = TABS.map(([href, label, ico]) => `<a href="${href}" class="${active === href ? 'on' : ''}"><span>${ico}</span>${label}</a>`).join('');
 }
 

@@ -1,5 +1,5 @@
 // Généré par tools/build-sw.mjs — ne pas modifier à la main.
-const VERSION = 'mosaique-09a2cc290d';
+const VERSION = 'mosaique-10f3b87014';
 const DICT = 'mosaique-dict-v1';
 const FILES = [
  "./",
@@ -19,6 +19,7 @@ const FILES = [
  "./js/app.js",
  "./js/content.js",
  "./js/dict.js",
+ "./js/exam.js",
  "./js/exercises.js",
  "./js/lyrics.js",
  "./js/speech.js",
@@ -44,7 +45,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  if (url.pathname.includes('/vendor/kuromoji/dict/') || url.pathname.endsWith('/vendor/zh-words.txt') || url.pathname.includes('/vendor/dict/')) {
+  if (url.pathname.includes('/vendor/kuromoji/dict/') || url.pathname.endsWith('/vendor/zh-words.txt') || url.pathname.includes('/vendor/dict/') || url.pathname.includes('/vendor/levels/')) {
     e.respondWith(caches.open(DICT).then(async cache => (await cache.match(e.request)) || fetch(e.request).then(r => { if (r.ok) cache.put(e.request, r.clone()); return r; })));
     return;
   }

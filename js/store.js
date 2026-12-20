@@ -16,6 +16,8 @@ function freshLang() {
     evals: {},        // niveau -> { score, passed, at, detail }
     scenes: {}, travel: {}, culture: {}, songs: {},
     favs: [],
+    exam: { vocab: {} }, // mots des listes JLPT / HSK / TOPIK déjà rencontrés
+    examTests: {},       // niveau -> { best, last, at, n }
     user: { vocab: {}, library: [], lyrics: [] }
   };
 }
@@ -36,7 +38,7 @@ function migrate(s) {
   s.langs = s.langs || {};
   for (const l of LANGS) {
     const f = freshLang(), cur = s.langs[l] || {};
-    s.langs[l] = { ...f, ...cur, skills: { ...f.skills, ...(cur.skills || {}) }, user: { ...f.user, ...(cur.user || {}) } };
+    s.langs[l] = { ...f, ...cur, skills: { ...f.skills, ...(cur.skills || {}) }, user: { ...f.user, ...(cur.user || {}) }, exam: { ...f.exam, ...(cur.exam || {}) } };
   }
   s.version = 1;
   return s;

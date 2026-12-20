@@ -398,3 +398,11 @@ details summary { cursor: pointer; margin: 6px 0; color: var(--accent); }
 .dict-entry { margin: 6px 0 10px; }
 .wrow.dict .w-fr { color: var(--fg); }
 .ly-main .tok.dict { border-bottom: 2px dotted var(--line); }
+
+/* Parcours examens */
+.exam-teaser { display: flex; align-items: center; justify-content: space-between; gap: 12px; text-decoration: none; color: inherit; margin-top: 12px; }
+.exam-teaser .chev, .exam-lvl { color: inherit; }
+.exam-lvl { display: block; text-decoration: none; }
+.exam-lvl h3 { margin: 0; }
+.xbar { display: block; flex: none; margin: 10px 0 6px; }
+.row.between { justify-content: space-between; align-items: center; }

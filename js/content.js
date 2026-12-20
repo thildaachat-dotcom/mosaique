@@ -33,10 +33,12 @@ const keyOf = (lang, s) => lang === 'ar' ? normArabic(s) : s;
 Object.keys(DATA).forEach(l => { for (const [id, v] of Object.entries(DATA[l].vocab)) { v.id = id; if (l === 'ko' && !v.r) v.r = hangulRoman(v.w); } buildIndex(l); });
 
 export function vocab(lang, id) {
-  return DATA[lang].vocab[id] || store.lang(lang).user.vocab[id] || null;
+  const L = store.lang(lang);
+  return DATA[lang].vocab[id] || L.user.vocab[id] || L.exam.vocab[id] || null;
 }
 export function allVocab(lang) {
-  return { ...DATA[lang].vocab, ...store.lang(lang).user.vocab };
+  const L = store.lang(lang);
+  return { ...DATA[lang].vocab, ...L.exam.vocab, ...L.user.vocab };
 }
 export function findByForm(lang, form) {
   const id = exact[lang].get(form) || index[lang].get(keyOf(lang, form));

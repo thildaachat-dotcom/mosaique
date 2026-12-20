@@ -44,8 +44,12 @@ function senseText(senses, max = 3, maxLen = 140) {
   return out.join(' ; ');
 }
 
-// Traductions françaises inversées depuis les dictionnaires français → langue (Wiktionnaire).
-function invertFr(pkg, norm, maxPer = 3) {
+// Traductions françaises inversées depuis les dictionnaires français → langue.
+// Le second champ de chaque entrée est l'indice de la source (index.json) :
+// 0 = tables de traduction du Wiktionnaire, 1–2 = Wiktionary japonais/coréen/arabe,
+// 3 = sens rédigés par IA pour Langle (souvent des mots familiers : « cinoche », « flic »).
+// On n'utilise la source 3 que si aucune autre ne donne de traduction.
+function invertFr(pkg, norm, maxPer = 6) {
   if (!has(pkg)) return new Map();
   const d = shards(pkg);
   const m = new Map();
@@ -57,17 +61,48 @@ function invertFr(pkg, norm, maxPer = 3) {
         t = t.replace(/[（(][^)）]*[)）]/g, '').replace(/[~〜…]/g, '').trim();
         if (!t || t.length > 12 || /[.!?。]/.test(t)) return;
         // score : mot français courant, sens principal, traduction citée en premier
-        const score = (rank ?? 3) * 4 + si * 2 + Math.min(ti, 3);
+        const score = (rank ?? 3) * 1000 + si * 2 + Math.min(ti, 3);
         const k = norm(t);
         if (!m.has(k)) m.set(k, new Map());
         const c = m.get(k);
         if (!c.has(fr) || c.get(fr) > score) c.set(fr, score);
+        if ((rank ?? 3) < 3) c.solid = true;
       });
     });
   }
   const out = new Map();
-  for (const [k, c] of m) out.set(k, [...c].sort((a, b) => a[1] - b[1]).slice(0, maxPer).map(x => x[0]));
+  for (const [k, c] of m) out.set(k, [...c].filter(x => !c.solid || x[1] < 3000).sort((a, b) => a[1] - b[1]).slice(0, maxPer).map(x => x[0]));
   return out;
+}
+// Contrôle des traductions inversées : un mot français n'est gardé en priorité que si
+// l'anglais du dictionnaire le confirme. Les paires anglais/français viennent des entrées
+// chinoises, qui ont les deux langues (CC-CEDICT + Wiktionnaire) : 直肠 « rectum » / 职场
+// « workplace » permettent d'écarter « rectum » pour 직장 quand l'anglais dit « workplace ».
+const EN_STOP = /^(to|a|an|the|be|of|one's|sb|sth|someone|something)\s+/i;
+const FR_STOP = /^(se|s'|le|la|les|l'|un|une|des|du|de|d'|être)\s*/i;
+const normEn = t => t.toLowerCase().replace(/[(（][^)）]*[)）]/g, '').replace(/[.…]/g, '').trim().replace(EN_STOP, '').replace(EN_STOP, '').trim();
+const normFr = t => t.toLowerCase().replace(/[(（][^)）]*[)）]/g, '').replace(/[.…]/g, '').trim().replace(FR_STOP, '').trim();
+const terms = (text, norm) => [...new Set(String(text || '').split(/[;,；/]/).map(norm).filter(x => x && x.length < 30))];
+let EF = null;
+function buildEF() {
+  EF = new Set();
+  if (!has('zh-fr') || !has('zh-en')) return;
+  const en = shards('zh-en'), fr = shards('zh-fr');
+  const flat = v => JSON.stringify(v).replace(/[\[\]"]/g, ';');
+  for (const [w, f] of Object.entries(fr)) {
+    if (!en[w]) continue;
+    const E = terms(flat(en[w]), normEn), F = terms(flat(f), normFr);
+    if (E.length > 12 || F.length > 12) continue;
+    for (const e of E) for (const x of F) EF.add(e + '|' + x);
+  }
+}
+function pickFr(cands, enRaw, max = 3) {
+  if (!cands || !cands.length) return cands;
+  if (!EF) buildEF();
+  const E = terms(JSON.stringify(enRaw || '').replace(/[\[\]"]/g, ';'), normEn);
+  if (!E.length) return cands.slice(0, max);
+  const ok = cands.filter(f => { const n = normFr(f); return E.some(e => e === n || EF.has(e + '|' + n)); });
+  return (ok.length ? ok : cands).slice(0, max);
 }
 function rankMap(list) { const m = new Map(); list.forEach((w, i) => { if (!m.has(w)) m.set(w, i); }); return m; }
 function write(lang, entries, meta) {
@@ -93,6 +128,7 @@ function write(lang, entries, meta) {
     if (!fr && (byReading.get(r) || []).length === 1) fr = frInv.get(r);
     const e = senseText(en[w]);
     if (!e && !fr) continue;
+    fr = pickFr(fr, en[w]);
     rows.push({ rk, x: [w, r === w ? '' : r, uniq((pos || []).map(JA_POS)).slice(0, 2).join(', '), (fr || []).join(', '), e, (sp || []).filter(s => s !== w).slice(0, 3).join('|')] });
   }
   rows.sort((a, b) => a.rk - b.rk);
@@ -122,7 +158,7 @@ function write(lang, entries, meta) {
   const frInv = invertFr('fr-ko', t => t.replace(/\s+/g, ''));
   const rows = [];
   for (const w of uniq([...vocab, ...Object.keys(en)])) {
-    const e = senseText(en[w]); const f = frInv.get(w.replace(/\s+/g, ''));
+    const e = senseText(en[w]); const f = pickFr(frInv.get(w.replace(/\s+/g, '')), en[w]);
     if (!e && !f) continue;
     rows.push({ rk: rank.get(w) ?? 1e9, x: [w, '', posFr(pos[w]), (f || []).join(', '), e, (hanja[w] || '').split(',')[0].trim()] });
   }
@@ -137,7 +173,7 @@ function write(lang, entries, meta) {
   const frInv = invertFr('fr-ar', N);
   const rows = [];
   for (const w of uniq([...vocab, ...Object.keys(en)])) {
-    const e = senseText(en[w]); const f = frInv.get(N(w));
+    const e = senseText(en[w]); const f = pickFr(frInv.get(N(w)), en[w]);
     if (!e && !f) continue;
     rows.push({ rk: rank.get(N(w)) ?? 1e9, x: [w, (voc[w] || '').split('،')[0].trim(), posFr(pos[w]), (f || []).join(', '), e, roots[w] || ''] });
   }

@@ -8,7 +8,7 @@ const files = [];
 const walk = p => { const full = join(root, p); if (statSync(full).isDirectory()) readdirSync(full).forEach(f => walk(join(p, f))); else files.push(p); };
 include.forEach(walk);
 // Le dictionnaire japonais (18 Mo) n'est pas pré-chargé : il est mis en cache à la première analyse de paroles, dans un cache durable.
-for (let i = files.length - 1; i >= 0; i--) if (/^vendor\/kuromoji\/(dict\/|LICENSE|NOTICE)/.test(files[i]) || /LICENSE$/.test(files[i]) || files[i] === 'vendor/zh-words.txt' || files[i].startsWith('vendor/dict/')) files.splice(i, 1);
+for (let i = files.length - 1; i >= 0; i--) if (/^vendor\/kuromoji\/(dict\/|LICENSE|NOTICE)/.test(files[i]) || /LICENSE$/.test(files[i]) || files[i] === 'vendor/zh-words.txt' || files[i].startsWith('vendor/dict/') || files[i].startsWith('vendor/levels/')) files.splice(i, 1);
 const h = createHash('sha256'); files.sort().forEach(f => h.update(f).update(readFileSync(join(root, f))));
 const version = h.digest('hex').slice(0, 10);
 const sw = `// Généré par tools/build-sw.mjs — ne pas modifier à la main.
@@ -26,7 +26,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  if (url.pathname.includes('/vendor/kuromoji/dict/') || url.pathname.endsWith('/vendor/zh-words.txt') || url.pathname.includes('/vendor/dict/')) {
+  if (url.pathname.includes('/vendor/kuromoji/dict/') || url.pathname.endsWith('/vendor/zh-words.txt') || url.pathname.includes('/vendor/dict/') || url.pathname.includes('/vendor/levels/')) {
     e.respondWith(caches.open(DICT).then(async cache => (await cache.match(e.request)) || fetch(e.request).then(r => { if (r.ok) cache.put(e.request, r.clone()); return r; })));
     return;
   }

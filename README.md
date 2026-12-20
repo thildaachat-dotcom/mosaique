@@ -87,3 +87,19 @@ Bibliothèques embarquées (dans `vendor/`) :
 - Pour le japonais, le coréen et l'arabe, une partie des traductions françaises vient d'un croisement automatique avec le Wiktionnaire. L'anglais sert de complément.
 
 Chaque dictionnaire est téléchargé à la demande, puis gardé dans un cache durable hors ligne.
+- Les traductions françaises croisées ne sont gardées en priorité que si le sens anglais les confirme. Les paires anglais/français viennent des entrées chinoises, qui ont les deux langues.
+
+## Parcours examens : JLPT, HSK, TOPIK
+
+`vendor/levels/{ja,zh,ko}.json` est généré par `node tools/build-levels.mjs <dossier>`, après les dictionnaires. Chaque mot est relié au grand dictionnaire pour sa lecture et son sens.
+
+| Examen | Liste | Licence |
+|---|---|---|
+| JLPT N5 → N1 | Listes de Jonathan Waller (tanos.co.uk), via open-anki-jlpt-decks. Le JLPT ne publie plus de liste officielle depuis 2010. | CC BY (Waller), MIT (paquet) |
+| HSK 1 → 7–9 | Syllabus officiel HSK 3.0 (2025), via le paquet npm `hsk30` | MIT (paquet) |
+| TOPIK 1 → 6 | Liste publique TOPIK (2015) et liste du NIKL (2003), via combined_korean_word_list. La liste TOPIK ne sépare que TOPIK I et TOPIK II : le découpage plus fin suit les niveaux A, B et C du NIKL. | MIT (paquet) |
+
+- Les leçons font 12 mots, du plus fréquent au plus rare.
+- Les mots d'une leçon commencée sont copiés dans la progression : les révisions marchent hors ligne.
+- Le test blanc tire 20 mots au hasard dans un niveau. Il ne modifie pas les révisions.
+- L'arabe n'a pas d'examen international avec une liste officielle de vocabulaire.

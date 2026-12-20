@@ -74,6 +74,7 @@ export function exType(lang, id) {
 }
 export function exTranslateFr(lang, id) {
   const v = vocab(lang, id);
+  if (/^\(anglais\)/.test(v.fr)) return exRecognize(lang, id, Object.keys(allVocab(lang)));
   return { k: 'type', lang, skill: 'reading', item: { id, dir: 'rec' }, prompt: { label: 'Traduis en français', big: v.w, say: sayOf(lang, v), sub: pronOfVocab(lang, v) }, accept: [v.fr, ...(v.alt || [])].flatMap(x => x.split(/[\/;,]| ou /)).map(x => ({ v: x.replace(/\(.*?\)/g, '').trim(), kind: 'fr' })).filter(x => x.v), show: v.fr, placeholder: 'en français' };
 }
 export function exSpeakWord(lang, id) {
@@ -348,11 +349,11 @@ export class Runner {
     this.answered = true;
     const e = this.ex, dt = (Date.now() - this.t0) / 1000;
     let grade = info.grade ?? (ok ? (info.hard || dt > 15 ? 1 : 2) : 0);
-    if (e.item) review(e.lang, e.item.id, e.item.dir, grade, info.confused);
+    if (e.item && !this.s.noSrs) review(e.lang, e.item.id, e.item.dir, grade, info.confused);
     if (e.skill) logSkill(e.lang, e.skill, ok);
     this.s.results.push({ ok, k: e.k, skill: e.skill, item: e.item || null });
     // une erreur → l'exercice revient en fin de séance (une fois)
-    if (!ok && !e.noRetry && !this.s.retried.includes(this.s.i) && e.k !== 'match' && e.k !== 'speak') { this.s.retried.push(this.s.exercises.length); this.s.exercises.push(e); }
+    if (!ok && !e.noRetry && !this.s.noSrs && !this.s.retried.includes(this.s.i) && e.k !== 'match' && e.k !== 'speak') { this.s.retried.push(this.s.exercises.length); this.s.exercises.push(e); }
     this.h.onAnswer && this.h.onAnswer(ok, e);
     if (info.silent) return;
     const foot = this.root.querySelector('.run-foot');
