@@ -406,3 +406,49 @@ details summary { cursor: pointer; margin: 6px 0; color: var(--accent); }
 .exam-lvl h3 { margin: 0; }
 .xbar { display: block; flex: none; margin: 10px 0 6px; }
 .row.between { justify-content: space-between; align-items: center; }
+
+/* Coupes de la bouche */
+.mouth { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+.mouth path, .mouth circle { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.m-head { stroke: var(--muted); stroke-width: 2; }
+.m-cavity { stroke: var(--line, #ccc); stroke-width: 1.5; stroke-dasharray: 3 4; }
+.m-palate, .m-velum, .m-wall { stroke: var(--fg); stroke-width: 3; }
+.m-teeth { fill: var(--bg) !important; stroke: var(--fg); stroke-width: 1.5; }
+.m-lip { stroke: #d16b6b; stroke-width: 6; }
+.m-tongue { fill: rgba(222, 107, 128, .55) !important; stroke: #c2405a; stroke-width: 2; }
+.m-larynx path { stroke: var(--fg); stroke-width: 3; }
+.m-larynx .m-vib { stroke-dasharray: 2 3; stroke: var(--accent); stroke-width: 4; }
+.m-larynx .m-tight { stroke: var(--bad); stroke-width: 3; }
+.m-flow { stroke: var(--info, #3b82f6); stroke-width: 2; stroke-dasharray: 5 4; }
+.m-flow-head { fill: var(--info, #3b82f6); }
+.m-puff path { stroke: var(--info, #3b82f6); stroke-width: 2; }
+.m-contact { fill: rgba(250, 204, 21, .35) !important; stroke: #d4a00a; stroke-width: 2.5; }
+.m-label { font-size: 9px; fill: var(--muted); text-anchor: middle; }
+.lg { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; }
+.lg-tongue { background: rgba(222, 107, 128, .7); }
+.lg-contact { background: rgba(250, 204, 21, .6); border: 1px solid #d4a00a; }
+.mouth-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.mouth-cell { text-align: center; }
+.mouth-cell b { display: block; font-size: 1.4rem; }
+.t8 { background: linear-gradient(135deg, #e0685a, #9b3550); }
+
+/* Labo de prononciation */
+.pex { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
+.pex-w { font-size: 1.3rem; }
+.pex-b { margin-left: auto; display: flex; gap: 4px; }
+.recbox { margin-top: 10px; }
+.meter { height: 6px; background: var(--bg3); border-radius: 99px; overflow: hidden; margin: 10px 0; }
+.meter span { display: block; height: 100%; width: 0; background: var(--ok); transition: width .08s; }
+.btn.recording { background: var(--bad); color: #fff; border-color: var(--bad); }
+.contour { width: 100%; height: auto; background: var(--bg2); border-radius: 12px; margin-top: 8px; }
+.contour path, .contour line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ct-user { stroke: var(--accent); stroke-width: 3; }
+.ct-ref { stroke: var(--muted); stroke-width: 3; stroke-dasharray: 5 5; opacity: .8; }
+.ct-ref.solid { stroke: var(--accent); stroke-dasharray: none; stroke-width: 4; opacity: 1; }
+.ct-mid, .ct-grid { stroke: var(--line); stroke-width: 1; }
+.ct-lab { font-size: 11px; fill: var(--muted); text-anchor: middle; }
+.ct-lab.ok { fill: var(--ok); } .ct-lab.bad { fill: var(--bad); }
+.ct-msg { font-size: 12px; fill: var(--muted); text-anchor: middle; }
+.tone-res { list-style: none; padding: 0; margin: 10px 0 0; font-size: .92rem; }
+.tone-res li { padding: 4px 0; } .tone-res li.ok::before { content: '✅ '; } .tone-res li.bad::before { content: '⚠️ '; }
+.chips-row.wrap { flex-wrap: wrap; }

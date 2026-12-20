@@ -103,3 +103,11 @@ Chaque dictionnaire est téléchargé à la demande, puis gardé dans un cache d
 - Les mots d'une leçon commencée sont copiés dans la progression : les révisions marchent hors ligne.
 - Le test blanc tire 20 mots au hasard dans un niveau. Il ne modifie pas les révisions.
 - L'arabe n'a pas d'examen international avec une liste officielle de vocabulaire.
+
+## Labo de prononciation
+
+- `data/pron.js` : les sons difficiles de chaque langue (coupe de la bouche, explication, exemples, paires minimales).
+- `js/mouth.js` : dessin SVG des coupes. Ce sont des schémas simplifiés.
+- `js/pitch.js` : enregistrement au micro (Web Audio) et détection de la hauteur de la voix (méthode NSDF), entièrement sur l'appareil. Pour le mandarin, la courbe est comparée aux tons attendus, après application des règles de sandhi.
+- La voix de synthèse du modèle ne peut pas être analysée, seule celle de l'utilisateur l'est.
+- Une note son par son demanderait un service payant (Azure Speech, Speechace…) et un serveur pour protéger la clé. Ce n'est pas intégré.

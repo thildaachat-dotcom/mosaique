@@ -10,6 +10,7 @@ import { LEVELS, OBJECTIVES, EVAL_UNITS } from '../data/levels.js';
 import * as X from './views-explore.js';
 import * as T from './views-tools.js';
 import * as E from './exam.js';
+import * as P from './views-pron.js';
 
 const main = () => $('#main');
 
@@ -66,6 +67,7 @@ function finishSession(s, r) {
     const prev = L.lessons[s.refId] || { attempts: 0, best: 0 };
     L.lessons[s.refId] = { done: true, best: Math.max(prev.best || 0, r.acc), at: Date.now(), attempts: (prev.attempts || 0) + 1 };
   }
+  if (s.kind === 'pron') { const p = L.pron[s.refId] || {}; L.pron[s.refId] = { best: Math.max(p.best || 0, r.acc), at: Date.now() }; }
   if (s.kind === 'examtest') {
     const p = L.examTests[s.refId] || { best: 0, n: 0 };
     L.examTests[s.refId] = { best: Math.max(p.best || 0, r.acc), last: r.acc, at: Date.now(), n: (p.n || 0) + 1 };
@@ -383,6 +385,10 @@ const routes = [
   [/^#\/lyrics\/new$/, X.viewLyricsNew],
   [/^#\/lyrics\/([^/]+)$/, X.viewLyrics],
   [/^#\/dict$/, T.viewDict],
+  [/^#\/pron$/, P.viewPron],
+  [/^#\/pron\/([\w-]+)$/, P.viewPronItem],
+  [/^#\/studio(?:\?.*)?$/, P.viewStudio],
+  [/^#\/tones$/, P.viewTones],
   [/^#\/library$/, T.viewLibrary],
   [/^#\/obsession(?:\?.*)?$/, T.viewObsession],
   [/^#\/item\/([^/]+)$/, T.viewItem],
@@ -395,7 +401,7 @@ const TABS = [['#/', 'Accueil', '⌂'], ['#/course', 'Cours', '❖'], ['#/review
 function tabbar() {
   const h = location.hash || '#/';
   const active = h === '#/' || h === '' ? '#/' : (TABS.find(t => t[0] !== '#/' && h.startsWith(t[0])) || [])[0] ||
-    (/(scene|travel|culture|music|song|theme|lyrics|chat|library|obsession|item|dict)/.test(h) ? '#/explore' : /lesson|levels|placement|exam/.test(h) ? '#/course' : /settings/.test(h) ? '#/profile' : '');
+    (/(scene|travel|culture|music|song|theme|lyrics|chat|library|obsession|item|dict|pron|studio|tones)/.test(h) ? '#/explore' : /lesson|levels|placement|exam/.test(h) ? '#/course' : /settings/.test(h) ? '#/profile' : '');
   $('#tabs').innerHTML = TABS.map(([href, label, ico]) => `<a href="${href}" class="${active === href ? 'on' : ''}"><span>${ico}</span>${label}</a>`).join('');
 }
 

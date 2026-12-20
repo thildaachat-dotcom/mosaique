@@ -83,7 +83,7 @@ export function wordSheet(lang, id, tok, ctx, extra = {}) {
     const pr = [kana, extra.rom].filter(Boolean).join(' · ');
     const look = (de && de.w) || extra.base || tok || '';
     const links = lookupLinks(lang, look);
-    sheet(`<div class="word-head"><div class="word-big" lang="${lang}">${esc(tok)}</div>${tok ? `<div class="word-audio"><button class="play" data-say="${esc(tok)}" data-lang="${lang}">▶︎</button><button class="play slow" data-say-slow="${esc(tok)}" data-lang="${lang}">🐢</button></div>` : ''}</div>
+    sheet(`<div class="word-head"><div class="word-big" lang="${lang}">${esc(tok)}</div>${tok ? `<div class="word-audio"><button class="play" data-say="${esc(tok)}" data-lang="${lang}">▶︎</button><button class="play slow" data-say-slow="${esc(tok)}" data-lang="${lang}">🐢</button><button class="play" data-recw="${esc(tok)}" data-lang="${lang}" aria-label="M\u2019enregistrer">🎙</button></div>` : ''}</div>
       ${pr && !de ? `<p class="word-pron">${esc(pr)}</p>` : ''}
       ${de ? dictEntryHTML(lang, de, tok) : `${extra.base ? `<p class="small">Forme de dictionnaire : <b lang="${lang}">${esc(extra.base)}</b></p>` : ''}
         <p class="muted small">${dictWanted(lang) ? 'Ce mot n\u2019est ni dans tes leçons ni dans le grand dictionnaire.' : `Ce mot n\u2019est pas dans tes leçons. <a href="#/dict" onclick="document.querySelectorAll('.sheet-wrap').forEach(w=>w.remove())">Télécharge le grand dictionnaire</a> pour voir son sens automatiquement.`}</p>`}
@@ -116,7 +116,7 @@ export function wordSheet(lang, id, tok, ctx, extra = {}) {
   const posHTML = v.positions ? `<div class="positions">${Object.entries(v.positions).map(([k, f]) => `<div><span lang="ar">${esc(f)}</span><small>${k}</small></div>`).join('')}</div>` : '';
   sheet(`
     <div class="word-head"><div class="word-big" lang="${lang}">${esc(v.w)}</div>
-      <div class="word-audio"><button class="play" data-say="${esc(v.say || v.w)}" data-lang="${lang}">▶︎</button><button class="play slow" data-say-slow="${esc(v.say || v.w)}" data-lang="${lang}">🐢</button></div></div>
+      <div class="word-audio"><button class="play" data-say="${esc(v.say || v.w)}" data-lang="${lang}">▶︎</button><button class="play slow" data-say-slow="${esc(v.say || v.w)}" data-lang="${lang}">🐢</button><button class="play" data-recw="${esc(v.say || v.w)}" data-lang="${lang}" aria-label="M\u2019enregistrer">🎙</button></div></div>
     ${pr ? `<p class="word-pron">${esc(pr)}</p>` : ''}
     <p class="word-fr">${esc(v.fr)}</p>
     <p class="word-pos"><span class="chip">${esc(v.pos || '')}</span> <span class="chip cat-${cat}">${CAT_LABEL[cat]}</span></p>
@@ -193,6 +193,8 @@ export function installGlobalHandlers() {
     if (slow) { e.preventDefault(); e.stopPropagation(); speak(slow.dataset.saySlow, slow.dataset.lang || slow.closest('[data-lang]')?.dataset.lang || cur(), { slow: true }); return; }
     const w = e.target.closest('[data-word]');
     if (w) { e.preventDefault(); wordSheet(w.dataset.lang || cur(), w.dataset.word); return; }
+    const rw = e.target.closest('[data-recw]');
+    if (rw) { e.preventDefault(); e.stopPropagation(); import('./views-pron.js').then(m => m.recordSheet(rw.dataset.lang || cur(), rw.dataset.recw)); return; }
     const tok = e.target.closest('.tok');
     if (tok && !e.target.closest('.opt') && !e.target.closest('.tile')) {
       e.preventDefault();

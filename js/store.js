@@ -17,7 +17,8 @@ function freshLang() {
     scenes: {}, travel: {}, culture: {}, songs: {},
     favs: [],
     exam: { vocab: {} }, // mots des listes JLPT / HSK / TOPIK déjà rencontrés
-    examTests: {},       // niveau -> { best, last, at, n }
+    examTests: {},
+    pron: {},            // son -> { best, at } (quiz d'oreille)       // niveau -> { best, last, at, n }
     user: { vocab: {}, library: [], lyrics: [] }
   };
 }

@@ -1,5 +1,5 @@
 // Généré par tools/build-sw.mjs — ne pas modifier à la main.
-const VERSION = 'mosaique-10f3b87014';
+const VERSION = 'mosaique-52fc15b9c0';
 const DICT = 'mosaique-dict-v1';
 const FILES = [
  "./",
@@ -9,6 +9,7 @@ const FILES = [
  "./data/ko.js",
  "./data/levels.js",
  "./data/music.js",
+ "./data/pron.js",
  "./data/zh.js",
  "./icons/apple-touch-icon.png",
  "./icons/icon-192.png",
@@ -22,12 +23,15 @@ const FILES = [
  "./js/exam.js",
  "./js/exercises.js",
  "./js/lyrics.js",
+ "./js/mouth.js",
+ "./js/pitch.js",
  "./js/speech.js",
  "./js/srs.js",
  "./js/store.js",
  "./js/textutil.js",
  "./js/ui.js",
  "./js/views-explore.js",
+ "./js/views-pron.js",
  "./js/views-tools.js",
  "./manifest.webmanifest",
  "./vendor/anthropic.mjs",
