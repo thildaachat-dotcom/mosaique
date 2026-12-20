@@ -424,9 +424,9 @@ details summary { cursor: pointer; margin: 6px 0; color: var(--accent); }
 .m-puff path { stroke: var(--info, #3b82f6); stroke-width: 2; }
 .m-contact { fill: rgba(250, 204, 21, .35) !important; stroke: #d4a00a; stroke-width: 2.5; }
 .m-label { font-size: 9px; fill: var(--muted); text-anchor: middle; }
-.lg { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; }
-.lg-tongue { background: rgba(222, 107, 128, .7); }
-.lg-contact { background: rgba(250, 204, 21, .6); border: 1px solid #d4a00a; }
+.mlg { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; }
+.mlg-tongue { background: rgba(222, 107, 128, .7); }
+.mlg-contact { background: rgba(250, 204, 21, .6); border: 1px solid #d4a00a; }
 .mouth-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
 .mouth-cell { text-align: center; }
 .mouth-cell b { display: block; font-size: 1.4rem; }

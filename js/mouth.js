@@ -98,4 +98,4 @@ export function mouthSVG(a = {}, { title = '', size = 260 } = {}) {
   </svg>`;
 }
 
-export const MOUTH_LEGEND = '<p class="small muted">Profil, visage à gauche. <span class="lg lg-tongue"></span> langue · <span class="lg lg-contact"></span> point de contact ou de rapprochement · flèches : trajet de l\u2019air. Schéma simplifié.</p>';
+export const MOUTH_LEGEND = '<p class="small muted">Profil, visage à gauche. <span class="mlg mlg-tongue"></span> langue · <span class="mlg mlg-contact"></span> point de contact ou de rapprochement · flèches : trajet de l\u2019air. Schéma simplifié.</p>';
