@@ -292,6 +292,7 @@ export function viewProfile() {
   const scenesDone = Object.values(L.scenes).filter(x => x.done).length, cultDone = Object.values(L.culture).filter(x => x.done).length;
   main().innerHTML = `${header('Profil')}
     <div class="page" data-lang="${lang}">
+      <a class="btn" href="#/rewards">🏅 Récompenses : niveau, série, quêtes, badges</a>
       <div class="lang-summary">${LANGS.map(l => { const C = counts(l); return `<button class="ls ${l === lang ? 'on' : ''}" data-l="${l}"><span class="lp-flag l-${l}">${META[l].flag}</span><b>${META[l].name}</b><small>${esc(currentLevel(l) || 'Débutant')} · ${C.mastered} maîtrisés</small></button>`; }).join('')}</div>
       <div class="card"><h3>Niveau</h3><p class="lvl-big">${esc(levelLabel(lang))}</p><a class="btn small" href="#/levels">Objectifs et évaluations ›</a></div>
       <div class="card"><h3>Compétences <small class="muted">(précision sur les 60 dernières réponses)</small></h3>

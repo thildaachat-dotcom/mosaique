@@ -24,6 +24,7 @@ export function viewExplore() {
         <a href="#/music" class="ex-tile t2"><span>🎧</span><b>Music Lab</b><small>Tes chansons, leurs titres, leurs thèmes, tes paroles</small></a>
         <a href="#/travel" class="ex-tile t3"><span>✈️</span><b>Travel Simulator</b><small>Hôtel, restaurant, chemin, marché</small></a>
         <a href="#/culture" class="ex-tile t4"><span>🏯</span><b>Culture & History</b><small>Géographie, histoire, traditions${lang === 'ar' ? ', prophètes' : ''}</small></a>
+        <a href="#/games" class="ex-tile t9"><span>🎮</span><b>Jeux</b><small>Contre-la-montre, pluie de mots, memory, bingo, boss</small></a>
         <a href="#/pron" class="ex-tile t8"><span>👄</span><b>Prononciation</b><small>Coupes de la bouche, enregistre-toi${lang === 'zh' ? ', courbe des tons' : ''}</small></a>
         <a href="#/chat" class="ex-tile t5"><span>💬</span><b>Conversation</b><small>Un interlocuteur qui te corrige (IA, facultatif)</small></a>
         <a href="#/dict" class="ex-tile t6"><span>📖</span><b>Dictionnaire</b><small>Recherche et favoris</small></a>

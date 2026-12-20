@@ -12,6 +12,8 @@ import * as T from './views-tools.js';
 import * as E from './exam.js';
 import * as P from './views-pron.js';
 import * as K from './keyboard.js';
+import * as G from './games.js';
+import * as RW from './rewards.js';
 
 const main = () => $('#main');
 
@@ -106,6 +108,8 @@ function finishSession(s, r) {
       extra = `<div class="card"><h3>Ton positionnement</h3>${skillBars(detail)}<p class="mt">${labels.map((lb, i) => `${esc(lb)} : <b>${pct(rate(i))}</b>`).join(' · ')}</p><p class="mt">👉 ${esc(rec)}</p><p class="muted">Les éléments réussis ont été marqués comme « déjà vus » dans tes révisions : le parcours reprend quand même les fondamentaux, mais plus vite.</p></div>`;
     }
   }
+  RW.onSession(s, r);
+  extra += RW.takeSummary();
   store.state.session = null;
   store.saveNow();
   document.body.classList.remove('in-session');
@@ -142,7 +146,7 @@ function viewHome() {
   const nl = nextLesson(lang);
   const c = counts(lang);
   const learned = Object.keys(L.srs).length;
-  const streak = streakDays();
+  const streak = RW.streak();
   const backupDays = store.state.settings.lastBackup ? Math.floor((Date.now() - store.state.settings.lastBackup) / 86400000) : null;
   main().innerHTML = `
     ${header('Mosaïque')}
@@ -151,6 +155,7 @@ function viewHome() {
         <div><p class="hero-k" lang="${lang}">${m.native}</p><h2>${m.name}</h2><p class="hero-sub">${esc(levelLabel(lang))}</p></div>
         <div class="hero-stats"><div><b>${streak}</b><small>jour${streak > 1 ? 's' : ''} d\u2019affilée</small></div><div><b>${learned}</b><small>éléments vus</small></div><div><b>${c.mastered}</b><small>maîtrisés</small></div></div>
       </section>
+      ${RW.homeStrip()}
 
       ${s ? `<a class="card resume" href="#/session"><div><b>▶︎ Reprendre ta séance</b><p class="muted">${esc(s.title)} · ${META[s.lang].name} · exercice ${Math.min(s.i + 1, s.exercises.length)}/${s.exercises.length}</p></div><span class="chev">›</span></a>` : ''}
 
@@ -177,6 +182,8 @@ function viewHome() {
         <a href="#/music" class="ex-tile t2"><span>🎧</span><b>Music Lab</b></a>
         <a href="#/travel" class="ex-tile t3"><span>✈️</span><b>Travel Simulator</b></a>
         <a href="#/culture" class="ex-tile t4"><span>🏯</span><b>Culture & History</b></a>
+        <a href="#/games" class="ex-tile t9"><span>🎮</span><b>Jeux</b></a>
+        <a href="#/pron" class="ex-tile t8"><span>👄</span><b>Prononciation</b></a>
         <a href="#/chat" class="ex-tile t5"><span>💬</span><b>Conversation</b></a>
         <a href="#/library" class="ex-tile t6"><span>📚</span><b>Ma bibliothèque</b></a>
       </div>
@@ -387,6 +394,9 @@ const routes = [
   [/^#\/lyrics\/([^/]+)$/, X.viewLyrics],
   [/^#\/dict$/, T.viewDict],
   [/^#\/pron$/, P.viewPron],
+  [/^#\/games$/, G.viewGames],
+  [/^#\/game\/(\w+)(?:\?.*)?$/, G.viewGame],
+  [/^#\/rewards$/, G.viewRewards],
   [/^#\/pron\/([\w-]+)$/, P.viewPronItem],
   [/^#\/studio(?:\?.*)?$/, P.viewStudio],
   [/^#\/tones$/, P.viewTones],
@@ -402,7 +412,7 @@ const TABS = [['#/', 'Accueil', '⌂'], ['#/course', 'Cours', '❖'], ['#/review
 function tabbar() {
   const h = location.hash || '#/';
   const active = h === '#/' || h === '' ? '#/' : (TABS.find(t => t[0] !== '#/' && h.startsWith(t[0])) || [])[0] ||
-    (/(scene|travel|culture|music|song|theme|lyrics|chat|library|obsession|item|dict|pron|studio|tones)/.test(h) ? '#/explore' : /lesson|levels|placement|exam/.test(h) ? '#/course' : /settings/.test(h) ? '#/profile' : '');
+    (/(scene|travel|culture|music|song|theme|lyrics|chat|library|obsession|item|dict|pron|studio|tones|game)/.test(h) ? '#/explore' : /lesson|levels|placement|exam/.test(h) ? '#/course' : /settings|rewards/.test(h) ? '#/profile' : '');
   $('#tabs').innerHTML = TABS.map(([href, label, ico]) => `<a href="${href}" class="${active === href ? 'on' : ''}"><span>${ico}</span>${label}</a>`).join('');
 }
 
@@ -429,12 +439,16 @@ export { applyTheme };
 async function boot() {
   await store.init();
   applyTheme();
+  RW.applyAccent();
+  RW.setToast(m => toast(m, 3000));
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
   document.documentElement.dataset.lang = store.state.settings.lang;
   installGlobalHandlers();
   K.installKeyboards();
   window.addEventListener('hashchange', render);
   render();
+  { const m = RW.checkStreak(); if (m) setTimeout(() => toast(m, 3500), 800); }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { const m = RW.checkStreak(); if (m) toast(m, 3500); } });
   setTimeout(() => import('./dict.js').then(d => d.warmDicts(store.state.settings.lang)), 1500);
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     // Nouvelle version : on recharge une fois dès qu'elle prend le relais (la progression est déjà enregistrée).

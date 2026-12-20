@@ -1,6 +1,7 @@
 // Générateurs d'exercices + moteur d'exécution (reprise possible à tout moment).
 import { vocab, allVocab, tokens, surface, reading, pron, sentenceHTML, readingOf, romajiOf, PRON_KIND, nativeKind, spaced, PRON_HINT } from './content.js';
 import { review, logSkill, getCard } from './srs.js';
+import { onAnswer as rewardAnswer } from './rewards.js';
 import { speak, listen, recognitionAvailable } from './speech.js';
 import { checkAnswer, esc, shuffle, pick, normCJK, normArabic, similarity, kataToHira } from './textutil.js';
 
@@ -356,9 +357,10 @@ export class Runner {
     // une erreur → l'exercice revient en fin de séance (une fois)
     if (!ok && !e.noRetry && !this.s.noSrs && !this.s.retried.includes(this.s.i) && e.k !== 'match' && e.k !== 'speak') { this.s.retried.push(this.s.exercises.length); this.s.exercises.push(e); }
     this.h.onAnswer && this.h.onAnswer(ok, e);
+    const rw = rewardAnswer(ok, e, this.s);
     if (info.silent) return;
     const foot = this.root.querySelector('.run-foot');
-    foot.innerHTML = `<div class="feedback ${ok ? 'ok' : 'bad'}"><div><b>${ok ? (info.typo ? 'Accepté (petite faute de frappe)' : 'Correct !') : 'Pas tout à fait'}</b>
+    foot.innerHTML = `<div class="feedback ${ok ? 'ok' : 'bad'}"><div><b>${ok ? (info.typo ? 'Accepté (petite faute de frappe)' : 'Correct !') : 'Pas tout à fait'}</b>${ok ? ` <span class="xp-pop">+${rw.xp} XP${rw.combo >= 3 ? ` · 🔥 ${rw.combo} d\u2019affilée` : ''}</span>` : ''}
       ${info.answer ? `<div class="fb-ans" ${info.html ? '' : ''}>${info.html ? info.answer : esc(info.answer)}</div>` : ''}
       ${e.after ? `<div class="fb-sent">${sentenceHTML(e.lang, e.after)}<button class="play mini" data-say="${esc(surface(e.lang, e.after))}">▶︎</button><small>${esc(pron(e.lang, e.after))}</small></div>` : ''}
       ${e.explain ? `<p class="fb-exp">${esc(e.explain)}</p>` : ''}</div>

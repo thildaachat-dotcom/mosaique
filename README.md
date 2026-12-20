@@ -122,3 +122,9 @@ Chaque dictionnaire est téléchargé à la demande, puis gardé dans un cache d
 - mandarin : pinyin, touches de ton et suggestions de caractères (cours et grand dictionnaire).
 
 Le bouton ⌨︎ sous le champ passe du clavier intégré à celui du téléphone. Le choix est mémorisé.
+
+## Jeux et récompenses
+
+- `js/rewards.js` gère l'XP, les niveaux, la série quotidienne (objectif d'XP au choix), les jokers, les quêtes du jour, les badges et les couleurs à débloquer. Tout est stocké dans la progression et inclus dans les sauvegardes.
+- Les jokers protègent la série : on en gagne un tous les 7 jours, 2 au maximum. Ils sont utilisés automatiquement.
+- `js/games.js` contient 5 jeux (contre-la-montre, pluie de mots, memory, bingo d'écoute, boss) et la page Récompenses. Les jeux utilisent les mots déjà vus, sinon ceux des premières leçons.

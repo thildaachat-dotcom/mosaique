@@ -78,6 +78,7 @@ export function mountRecorder(root, lang, text, { tones = null } = {}) {
     const r = await rec.stop(); rec = null; last = r;
     btn.disabled = false; btn.textContent = '🎙 Recommencer'; btn.classList.remove('recording'); meter.style.width = '0';
     if (r.dur < 0.25) { out.innerHTML = '<p class="small muted">Je n\u2019ai rien entendu. Parle plus près du micro.</p>'; return; }
+    import('./rewards.js').then(m => m.onEvent('rec'));
     const track = pitchTrack(r.samples, r.rate);
     const { svg, res } = contourSVG(track, tones);
     out.innerHTML = `<div class="row gap wrap center mt"><button class="btn" data-a="me">▶︎ Moi</button><button class="btn" data-a="both">▶︎ Modèle puis moi</button>${recognitionAvailable() ? '<button class="btn ghost" data-a="sr">✓ Vérifier par reconnaissance</button>' : ''}</div>

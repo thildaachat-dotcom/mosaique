@@ -1,5 +1,5 @@
 // Généré par tools/build-sw.mjs — ne pas modifier à la main.
-const VERSION = 'mosaique-b9b367276c';
+const VERSION = 'mosaique-d4b150e427';
 const DICT = 'mosaique-dict-v1';
 const FILES = [
  "./",
@@ -22,10 +22,12 @@ const FILES = [
  "./js/dict.js",
  "./js/exam.js",
  "./js/exercises.js",
+ "./js/games.js",
  "./js/keyboard.js",
  "./js/lyrics.js",
  "./js/mouth.js",
  "./js/pitch.js",
+ "./js/rewards.js",
  "./js/speech.js",
  "./js/srs.js",
  "./js/store.js",
