@@ -10,6 +10,7 @@ import { DICT_INFO, loadDict, dictLoaded, dictWanted, searchDict, dictSource } f
 import { startSession, levelLabel, chatLevel, applyTheme, currentLevel } from './app.js';
 import { hasKey, analyzeExpression, chatTurn, MODELS } from './ai.js';
 import { addWordsToUserVocab } from './views-explore.js';
+import { meCardHTML, mountMeCard, profile } from './calendar.js';
 
 const main = () => $('#main');
 const parseQuery = () => Object.fromEntries(new URLSearchParams(location.hash.split('?')[1] || ''));
@@ -292,7 +293,8 @@ export function viewProfile() {
   const scenesDone = Object.values(L.scenes).filter(x => x.done).length, cultDone = Object.values(L.culture).filter(x => x.done).length;
   main().innerHTML = `${header('Profil')}
     <div class="page" data-lang="${lang}">
-      <a class="btn" href="#/rewards">🏅 Récompenses : niveau, série, quêtes, badges</a>
+      ${profile().name ? `<p class="greet">👤 <b>${esc(profile().name)}</b> <a class="small" href="#/settings">modifier</a></p>` : ''}
+      <div class="row gap wrap"><a class="btn" href="#/rewards">🏅 Récompenses</a><a class="btn" href="#/calendar">📅 Calendrier</a></div>
       <div class="lang-summary">${LANGS.map(l => { const C = counts(l); return `<button class="ls ${l === lang ? 'on' : ''}" data-l="${l}"><span class="lp-flag l-${l}">${META[l].flag}</span><b>${META[l].name}</b><small>${esc(currentLevel(l) || 'Débutant')} · ${C.mastered} maîtrisés</small></button>`; }).join('')}</div>
       <div class="card"><h3>Niveau</h3><p class="lvl-big">${esc(levelLabel(lang))}</p><a class="btn small" href="#/levels">Objectifs et évaluations ›</a></div>
       <div class="card"><h3>Compétences <small class="muted">(précision sur les 60 dernières réponses)</small></h3>
@@ -324,8 +326,10 @@ export function viewSettings() {
       location.reload();
     };
   }, 0);
+  setTimeout(mountMeCard, 0);
   main().innerHTML = `${header('Réglages', '#/profile')}
     <div class="page">
+      ${meCardHTML()}
       <div class="card"><h3>🔄 Version de l\u2019application</h3><p class="small">Version installée : <b id="app-ver">…</b>. Les mises à jour s\u2019installent seules à l\u2019ouverture ; si une nouveauté n\u2019apparaît pas, force la mise à jour (ta progression n\u2019est pas touchée).</p><button class="btn" id="force-up">Forcer la mise à jour</button></div>
       <div class="card"><h3>💾 Sauvegarde de ta progression</h3>
         <p class="small">Ta progression (acquis, erreurs, révisions, bibliothèque) est enregistrée <b>automatiquement sur ce téléphone</b>, à chaque réponse. Elle reste là quand tu fermes l\u2019application, même plusieurs semaines.</p>

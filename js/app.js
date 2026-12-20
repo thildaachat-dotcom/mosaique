@@ -14,6 +14,7 @@ import * as P from './views-pron.js';
 import * as K from './keyboard.js';
 import * as G from './games.js';
 import * as RW from './rewards.js';
+import * as C from './calendar.js';
 
 const main = () => $('#main');
 
@@ -108,6 +109,7 @@ function finishSession(s, r) {
       extra = `<div class="card"><h3>Ton positionnement</h3>${skillBars(detail)}<p class="mt">${labels.map((lb, i) => `${esc(lb)} : <b>${pct(rate(i))}</b>`).join(' · ')}</p><p class="mt">👉 ${esc(rec)}</p><p class="muted">Les éléments réussis ont été marqués comme « déjà vus » dans tes révisions : le parcours reprend quand même les fondamentaux, mais plus vite.</p></div>`;
     }
   }
+  if (s.kind === 'calexam') extra = C.onExamDone(s, r) + extra;
   RW.onSession(s, r);
   extra += RW.takeSummary();
   store.state.session = null;
@@ -151,11 +153,15 @@ function viewHome() {
   main().innerHTML = `
     ${header('Mosaïque')}
     <div class="page" data-lang="${lang}">
+      ${C.greetHTML(lang)}
+      ${C.birthdayHTML()}
       <section class="hero l-${lang}">
         <div><p class="hero-k" lang="${lang}">${m.native}</p><h2>${m.name}</h2><p class="hero-sub">${esc(levelLabel(lang))}</p></div>
         <div class="hero-stats"><div><b>${streak}</b><small>jour${streak > 1 ? 's' : ''} d\u2019affilée</small></div><div><b>${learned}</b><small>éléments vus</small></div><div><b>${c.mastered}</b><small>maîtrisés</small></div></div>
       </section>
       ${RW.homeStrip()}
+      ${C.homeCard(lang)}
+      <a class="cal-link" href="#/calendar">📅 Mon calendrier</a>
 
       ${s ? `<a class="card resume" href="#/session"><div><b>▶︎ Reprendre ta séance</b><p class="muted">${esc(s.title)} · ${META[s.lang].name} · exercice ${Math.min(s.i + 1, s.exercises.length)}/${s.exercises.length}</p></div><span class="chev">›</span></a>` : ''}
 
@@ -192,6 +198,8 @@ function viewHome() {
       ${backupDays === null || backupDays > 7 ? `<a class="card hint warn" href="#/settings"><b>💾 Sauvegarde ta progression</b><p class="muted">${backupDays === null ? 'Tu n\u2019as encore jamais exporté de sauvegarde.' : `Dernière sauvegarde il y a ${backupDays} jours.`} Ta progression est enregistrée sur ce téléphone ; une copie de secours protège contre une perte du téléphone.</p></a>` : ''}
     </div>`;
   $$('[data-q]').forEach(b => b.onclick = () => quickSession(lang, b.dataset.q));
+  C.mountGreet(viewHome);
+  C.mountHomeCard();
 }
 
 export function quickSession(lang, mode) {
@@ -397,6 +405,8 @@ const routes = [
   [/^#\/pron$/, P.viewPron],
   [/^#\/games$/, G.viewGames],
   [/^#\/game\/(\w+)(?:\?.*)?$/, G.viewGame],
+  [/^#\/calendar$/, C.viewCalendar],
+  [/^#\/roulette$/, C.viewRoulette],
   [/^#\/rewards$/, G.viewRewards],
   [/^#\/pron\/([\w-]+)$/, P.viewPronItem],
   [/^#\/studio(?:\?.*)?$/, P.viewStudio],
@@ -413,7 +423,7 @@ const TABS = [['#/', 'Accueil', '⌂'], ['#/course', 'Cours', '❖'], ['#/review
 function tabbar() {
   const h = location.hash || '#/';
   const active = h === '#/' || h === '' ? '#/' : (TABS.find(t => t[0] !== '#/' && h.startsWith(t[0])) || [])[0] ||
-    (/(scene|travel|culture|music|song|album|theme|lyrics|chat|library|obsession|item|dict|pron|studio|tones|game)/.test(h) ? '#/explore' : /lesson|levels|placement|exam/.test(h) ? '#/course' : /settings|rewards/.test(h) ? '#/profile' : '');
+    (/(scene|travel|culture|music|song|album|theme|lyrics|chat|library|obsession|item|dict|pron|studio|tones|game)/.test(h) ? '#/explore' : /lesson|levels|placement|exam/.test(h) ? '#/course' : /settings|rewards|calendar|roulette/.test(h) ? '#/profile' : '');
   $('#tabs').innerHTML = TABS.map(([href, label, ico]) => `<a href="${href}" class="${active === href ? 'on' : ''}"><span>${ico}</span>${label}</a>`).join('');
 }
 

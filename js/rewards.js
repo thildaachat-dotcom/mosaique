@@ -88,6 +88,9 @@ export const BADGES = [
   ['s30', '🏆', 'Un mois entier', 'Série de 30 jours', () => streak() >= 30],
   ['s100', '💎', 'Cent jours', 'Série de 100 jours', () => streak() >= 100],
   ['xp1k', '⚡', 'Mille éclairs', '1 000 XP au total', r => r.xp >= 1000],
+  ['exam1', '🎯', 'Rendez-vous tenu', 'Réussis ton premier examen de la roulette', r => (r.c.calPass || 0) >= 1],
+  ['exam5', '🗓️', 'Assidu·e', 'Réussis 5 examens de la roulette', r => (r.c.calPass || 0) >= 5],
+  ['bday', '🎂', 'Joyeux anniversaire', 'Ouvre l\u2019app le jour de ton anniversaire', r => !!r.c.bday],
   ['xp10k', '🌩️', 'Tempête', '10 000 XP au total', r => r.xp >= 10000],
   ['l5', '⭐', 'Niveau 5', 'Atteins le niveau 5', r => levelInfo(r.xp).level >= 5],
   ['l10', '🌟', 'Niveau 10', 'Atteins le niveau 10', r => levelInfo(r.xp).level >= 10],
@@ -187,6 +190,14 @@ export function onGame(name, score, xp, { boss = false } = {}) {
   pending.badges.push(...checkBadges({ hour: new Date().getHours() }));
   store.save();
   return { record, best: Math.max(best, score) };
+}
+// Bonus ponctuel (examen de la roulette, anniversaire). silent : pas de carte de fin de séance, un toast à la place.
+export function bonus(n, { silent = false } = {}) {
+  gain(n); quests();
+  const b = checkBadges();
+  if (silent) { pending.xp -= n; b.forEach(x => toastFn && toastFn(`${x.ico} Badge débloqué : ${x.name}`)); }
+  else pending.badges.push(...b);
+  store.save();
 }
 export function onEvent(kind) {
   const r = R();

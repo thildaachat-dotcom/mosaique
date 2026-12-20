@@ -128,3 +128,10 @@ Le bouton ⌨︎ sous le champ passe du clavier intégré à celui du téléphon
 - `js/rewards.js` gère l'XP, les niveaux, la série quotidienne (objectif d'XP au choix), les jokers, les quêtes du jour, les badges et les couleurs à débloquer. Tout est stocké dans la progression et inclus dans les sauvegardes.
 - Les jokers protègent la série : on en gagne un tous les 7 jours, 2 au maximum. Ils sont utilisés automatiquement.
 - `js/games.js` contient 5 jeux (contre-la-montre, pluie de mots, memory, bingo d'écoute, boss) et la page Récompenses. Les jeux utilisent les mots déjà vus, sinon ceux des premières leçons.
+
+## Chez toi : prénom, anniversaire, calendrier et roulette
+
+- **Prénom et date de naissance** (facultative), demandés une fois sur l'accueil et modifiables dans Réglages. Salutation selon l'heure dans la langue choisie. Le jour de l'anniversaire, un message dans chaque langue cochée (avec lecture audio), +100 XP et un badge.
+- **Calendrier** (`#/calendar`) : mois avec les jours étudiés, les mini-examens, l'anniversaire et tes propres dates (examen officiel, objectif, autre) avec compte à rebours sur l'accueil.
+- **Roulette** (`#/roulette`) : disponible dès la première leçon terminée. Elle tire le jour (demain à dans 5 jours) d'un mini-examen de 5 minutes sur une unité déjà étudiée, toujours le soir (heure réglable de 19 h à 21 h 30). L'examen s'ouvre à l'heure prévue jusqu'à minuit ; manqué, il peut être rattrapé. Note sur 20, réussi à 12.
+- **Rappels** : pas de notification quand l'app est fermée (il faudrait un serveur d'envoi). Le bouton « Ajouter au calendrier de l'iPhone » produit un fichier .ics avec une alerte 15 minutes avant.
