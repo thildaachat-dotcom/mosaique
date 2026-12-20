@@ -7,6 +7,7 @@ import { speak, recognitionAvailable, listen } from './speech.js';
 import { esc, shuffle, pick, checkAnswer, uid } from './textutil.js';
 import { $, $$, cur, go, toast, sheet, closeSheet, confirmBox, header, vocabCard, pct, addToReview } from './ui.js';
 import { analyzeLyrics, kuromojiReady, textKey, tokId } from './lyrics.js';
+import { DICT_INFO, loadDict, dictLoaded, dictWanted, lookupWord } from './dict.js';
 import { startSession, sentRow } from './app.js';
 import { themes, songs, LANG_LABEL } from '../data/music.js';
 import { hasKey, analyzeLine } from './ai.js';
@@ -462,10 +463,12 @@ function songWords(lang, ana) {
   }
   return [...seen.values()];
 }
-function wordRow(lang, { t, id, n }) {
+function wordRow(lang, { t, id, n, de }) {
   const v = id && vocab(lang, id);
-  const r = (t.base && t.base !== t.s && !v ? `${t.s} : ` : '') + [t.h && t.h !== t.s ? t.h : '', t.rom].filter(Boolean).join(' · ');
-  return `<button class="wrow tok ${id ? 'has' : ''}" lang="${lang}" data-tok="${esc(t.s)}" data-id="${esc(id || '')}" data-rom="${esc(t.rom || '')}" data-kana="${esc(t.h || '')}" data-base="${esc(t.base || '')}"><span class="w-w">${esc(v ? v.w : (t.base || t.s))}</span><span class="w-r">${esc(r)}</span><span class="w-fr">${v ? esc(v.fr) : '<i>sens à noter</i>'}</span>${n > 1 ? `<span class="w-n">×${n}</span>` : ''}</button>`;
+  const head = v ? v.w : de ? (de.disp || de.w) : (t.base || t.s);
+  const r = (head !== t.s ? `${t.s} : ` : '') + [t.h && t.h !== t.s ? t.h : '', t.rom].filter(Boolean).join(' · ');
+  const mean = v ? esc(v.fr) : de ? (de.fr ? esc(de.fr) : `<span class="chip">EN</span> ${esc(de.en)}`) : '<i>sens à noter</i>';
+  return `<button class="wrow tok ${id ? 'has' : de ? 'dict' : ''}" lang="${lang}" data-tok="${esc(t.s)}" data-id="${esc(id || '')}" data-rom="${esc(t.rom || '')}" data-kana="${esc(t.h || '')}" data-base="${esc(t.base || '')}"><span class="w-w">${esc(head)}</span><span class="w-r">${esc(r)}</span><span class="w-fr">${mean}</span>${n > 1 ? `<span class="w-n">×${n}</span>` : ''}</button>`;
 }
 
 async function ensureAna(y, lang, status) {
@@ -516,13 +519,22 @@ function lyricsPage(y, lang, song) {
       ${x.note ? `<div class="ly-note">💡 ${esc(x.note)}</div>` : ''}
       <div class="ly-act"><button class="play mini" data-say="${esc(x.t)}" data-lang="${lang}" aria-label="Écouter">▶︎</button><button class="play mini slow" data-say-slow="${esc(x.t)}" data-lang="${lang}" aria-label="Au ralenti">🐢</button><button class="mini-btn" data-ed="${i}" aria-label="Ma traduction">✏️</button>${hasKey() ? `<button class="mini-btn" data-ai="${i}" aria-label="Analyse IA">✨</button>` : ''}</div>
     </div>`; }).join('');
-    const words = songWords(lang, ana), known = words.filter(w => w.id);
-    const unknown = words.filter(w => !w.id);
-    $('#lyr-words').innerHTML = `<h3>Les mots de la chanson</h3><p class="small muted">${words.length} mots différents · ${known.length} dans ton dictionnaire. Touche un mot pour sa fiche ; pour les autres, note leur sens et ils rejoignent tes révisions.</p>
-      ${known.length ? `<button class="btn" id="add-known">＋ Ajouter les ${known.length} mots connus à mes révisions</button>` : ''}
-      <div class="wlist">${[...known, ...unknown].map(w => wordRow(lang, w)).join('')}</div>`;
-    const ak = $('#add-known');
-    if (ak) ak.onclick = () => { let n = 0; known.forEach(w => { if (addToReview(lang, w.id)) n++; }); toast(n ? `${n} mot(s) ajouté(s) à tes révisions` : 'Ils y sont déjà'); };
+    const drawWords = () => {
+      const box = $('#lyr-words'); if (!box) return;
+      const words = songWords(lang, ana);
+      if (dictLoaded(lang)) words.forEach(w => { if (!w.id) w.de = lookupWord(lang, w.t.s, w.t.base); });
+      const known = words.filter(w => w.id), inDict = words.filter(w => !w.id && w.de), unknown = words.filter(w => !w.id && !w.de);
+      box.innerHTML = `<h3>Les mots de la chanson</h3><p class="small muted">${words.length} mots différents · ${known.length} dans tes leçons${dictLoaded(lang) ? ` · ${inDict.length} trouvés dans le grand dictionnaire` : ''}. Touche un mot pour sa fiche et ajoute-le à tes révisions.</p>
+        ${!dictLoaded(lang) ? (dictWanted(lang) ? '<p class="muted small">⏳ Chargement du grand dictionnaire…</p>' : `<div class="card hint"><p class="small">📚 Télécharge le grand dictionnaire ${META[lang].name.toLowerCase()} (${DICT_INFO[lang].size}, une seule fois) pour voir le sens de presque tous les mots de la chanson.</p><button class="btn primary" id="dl-dict">Télécharger le dictionnaire</button></div>`) : ''}
+        ${known.length ? `<button class="btn" id="add-known">＋ Ajouter les ${known.length} mots de mes leçons à mes révisions</button>` : ''}
+        <div class="wlist">${[...known, ...inDict, ...unknown].map(w => wordRow(lang, w)).join('')}</div>`;
+      const ak = $('#add-known');
+      if (ak) ak.onclick = () => { let n = 0; known.forEach(w => { if (addToReview(lang, w.id)) n++; }); toast(n ? `${n} mot(s) ajouté(s) à tes révisions` : 'Ils y sont déjà'); };
+      const dd = $('#dl-dict');
+      if (dd) dd.onclick = () => { dd.disabled = true; dd.textContent = 'Téléchargement…'; loadDict(lang).then(drawWords).catch(e => { toast(e.message, 4000); dd.disabled = false; dd.textContent = 'Réessayer'; }); };
+    };
+    drawWords();
+    if (!dictLoaded(lang) && dictWanted(lang)) loadDict(lang).then(drawWords).catch(() => {});
     $$('[data-ed]').forEach(b => b.onclick = () => { const x = y.lines[+b.dataset.ed]; sheet(`<h3>Ma traduction</h3><p lang="${lang}" class="big-sent">${esc(x.t)}</p><form id="ed" class="form"><label>Traduction<textarea name="fr" rows="2">${esc(x.fr || '')}</textarea></label><label>Note (expression, grammaire, image…)<textarea name="note" rows="2">${esc(x.note || '')}</textarea></label><button class="btn primary">Enregistrer</button></form>`, { onMount: s => { s.querySelector('#ed').onsubmit = e => { e.preventDefault(); x.fr = e.target.fr.value.trim(); x.note = e.target.note.value.trim(); store.saveNow(); closeSheet(); rerender(); }; } }); });
     const analyze = async i => {
       const x = y.lines[i];

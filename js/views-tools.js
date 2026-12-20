@@ -5,7 +5,8 @@ import { getCard, category, CAT_LABEL, counts, skillScore, streakDays, review } 
 import { reviewExercises, pronOfVocab } from './exercises.js';
 import { speak, ttsAvailable, voiceFor, recognitionAvailable, listen } from './speech.js';
 import { esc, shuffle, pick, uid, normFrench, normArabic, kanaToRomaji, normPinyin, today, normRoman, hangulRoman } from './textutil.js';
-import { $, $$, cur, go, toast, sheet, closeSheet, confirmBox, header, vocabCard, pct, fmtDate, fmtDateTime } from './ui.js';
+import { $, $$, cur, go, toast, sheet, closeSheet, confirmBox, header, vocabCard, pct, fmtDate, fmtDateTime, wordSheet, dictEntryHTML, addDictEntry } from './ui.js';
+import { DICT_INFO, loadDict, dictLoaded, dictWanted, searchDict, dictSource } from './dict.js';
 import { startSession, levelLabel, chatLevel, applyTheme, currentLevel } from './app.js';
 import { hasKey, analyzeExpression, chatTurn, MODELS } from './ai.js';
 import { addWordsToUserVocab } from './views-explore.js';
@@ -16,28 +17,65 @@ const parseQuery = () => Object.fromEntries(new URLSearchParams(location.hash.sp
 // ---------- Dictionnaire ----------
 export function viewDict() {
   const lang = cur(), L = store.lang(lang);
+  const info = DICT_INFO[lang];
   main().innerHTML = `${header('Dictionnaire', '#/explore')}
     <div class="page" data-lang="${lang}">
-      <input class="search" id="q" placeholder="Chercher en français, ${META[lang].name.toLowerCase()} ou ${({ ja: 'rōmaji', zh: 'pinyin', ar: 'translittération', ko: 'romanisation' })[lang]}…" autocapitalize="off" autocorrect="off">
-      <div class="chips-row"><button class="chip on" data-f="all">Tout</button><button class="chip" data-f="fav">★ Favoris (${L.favs.length})</button><button class="chip" data-f="user">Mes ajouts (${Object.keys(L.user.vocab).length})</button></div>
+      <input class="search" id="q" type="search" placeholder="Chercher en français, ${META[lang].name.toLowerCase()}${lang !== 'ar' ? ' ou ' + ({ ja: 'rōmaji', zh: 'pinyin', ko: 'romanisation' })[lang] : ''}…" autocapitalize="off" autocorrect="off">
+      <div id="dict-state"></div>
+      <div class="chips-row"><button class="chip on" data-f="all">Tout</button><button class="chip" data-f="fav">★ Favoris (${L.favs.length})</button><button class="chip" data-f="user">Mes mots (${Object.keys(L.user.vocab).length})</button></div>
+      <div id="big"></div>
+      <h3 class="sec" id="mine-h">Dans tes leçons</h3>
       <div class="vgrid" id="res"></div>
     </div>`;
-  let filter = 'all';
+  let filter = 'all', BIG = [];
   const all = allVocab(lang);
+  const state = () => {
+    const el = $('#dict-state');
+    if (!el) return;
+    if (dictLoaded(lang)) el.innerHTML = `<p class="muted small">📚 Grand dictionnaire ${META[lang].name.toLowerCase()} : ${info.n} — ${info.fr}. Disponible hors ligne.</p>`;
+    else if (dictWanted(lang)) el.innerHTML = '<p class="muted small">⏳ Chargement du grand dictionnaire…</p>';
+    else el.innerHTML = `<div class="card"><h3>📚 Grand dictionnaire ${META[lang].name.toLowerCase()}</h3><p class="small">${info.n} : ${info.fr}. Téléchargé une seule fois (${info.size}), ensuite utilisable hors ligne. Le sens des mots s\u2019affichera aussi directement dans tes paroles de chansons et dans les fiches.</p><button class="btn primary" id="dl">Télécharger</button></div>`;
+    const dl = $('#dl');
+    if (dl) dl.onclick = () => { dl.disabled = true; dl.textContent = 'Téléchargement…'; start(); };
+  };
+  const start = () => {
+    loadDict(lang).then(() => { state(); draw(); }).catch(e => { toast(e.message, 4000); const S = store.state.settings; if (S.dicts) S.dicts[lang] = false; state(); });
+    state();
+  };
   const draw = () => {
+    if (!$('#q')) return;
     const q = $('#q').value.trim();
     let ids = Object.keys(all);
     if (filter === 'fav') ids = L.favs.filter(i => all[i]);
     if (filter === 'user') ids = Object.keys(L.user.vocab);
     if (q) {
       const nf = normFrench(q), np = normPinyin(q), na = normArabic(q);
-      ids = ids.filter(i => { const v = all[i]; return normFrench(v.fr).includes(nf) && nf || v.w.includes(q) || (v.r || '').includes(q) || (lang === 'zh' && np && normPinyin(v.r || '').includes(np)) || (lang === 'ko' && normRoman(q) && normRoman(v.r || '').includes(normRoman(q))) || (lang === 'ar' && na && normArabic(v.w).includes(na)) || (lang === 'ja' && np && kanaToRomaji(v.r || v.w).includes(q.toLowerCase())); });
+      ids = ids.filter(i => { const v = all[i]; return normFrench(v.fr).includes(nf) && nf || v.w.includes(q) || (v.r || '').includes(q) || (lang === 'zh' && np && normPinyin(v.r || '').includes(np)) || (lang === 'ko' && normRoman(q) && normRoman(v.r || hangulRoman(v.w)).startsWith(normRoman(q))) || (lang === 'ar' && na && normArabic(v.w).includes(na)); });
     } else if (filter === 'all') ids = ids.filter(i => !['hiragana', 'katakana', 'lettre'].includes(all[i].pos));
-    $('#res').innerHTML = ids.slice(0, 150).map(i => vocabCard(lang, i)).join('') || '<p class="muted">Aucun résultat. Tu peux ajouter cette expression avec ✨ « Transforme mon obsession ».</p>';
+    $('#res').innerHTML = ids.slice(0, q ? 30 : 150).map(i => vocabCard(lang, i)).join('') || '<p class="muted small">Aucun mot de tes leçons ne correspond.</p>';
+    const big = $('#big');
+    if (q && filter === 'all' && dictLoaded(lang)) {
+      BIG = searchDict(lang, q, 50);
+      big.innerHTML = `<h3 class="sec">Grand dictionnaire</h3>${BIG.length ? `<div class="dlist">${BIG.map((e, i) => `<button class="drow" data-de="${i}"><span class="d-w ${lang === 'ar' ? 'rtl' : ''}" lang="${lang}">${esc(e.disp || e.w)}</span><span class="d-r">${esc([lang === 'ja' && e.r, e.rom].filter(Boolean).join(' · '))}</span><span class="d-fr">${e.fr ? esc(e.fr) : `<span class="chip">EN</span> ${esc(e.en)}`}</span></button>`).join('')}</div>` : '<p class="muted small">Aucun résultat.</p>'}`;
+      $$('[data-de]').forEach(b => b.onclick = () => dictSheet(lang, BIG[+b.dataset.de]));
+    } else big.innerHTML = '';
+    $('#mine-h').style.display = q && filter === 'all' ? '' : 'none';
   };
-  $('#q').oninput = draw;
+  let t;
+  $('#q').oninput = () => { clearTimeout(t); t = setTimeout(draw, 180); };
   $$('[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; $$('[data-f]').forEach(x => x.classList.toggle('on', x === b)); draw(); });
+  if (dictWanted(lang) || dictLoaded(lang)) start(); else state();
   draw();
+}
+function dictSheet(lang, e) {
+  const known = findByForm(lang, e.disp || e.w);
+  if (known) return wordSheet(lang, known);
+  sheet(`<div class="word-head"><div class="word-big ${lang === 'ar' ? 'rtl' : ''}" lang="${lang}">${esc(e.disp || e.w)}</div><div class="word-audio"><button class="play" data-say="${esc(e.disp || e.w)}" data-lang="${lang}">▶︎</button><button class="play slow" data-say-slow="${esc(e.disp || e.w)}" data-lang="${lang}">🐢</button></div></div>
+    ${dictEntryHTML(lang, e)}
+    <button class="btn primary" id="add-dict">＋ Ajouter à mes mots et à mes révisions</button>
+    <p class="muted small mt">Source : ${esc(dictSource(lang))}. Une partie des traductions françaises vient d\u2019un croisement automatique avec le Wiktionnaire : elles peuvent être approximatives.</p>`, {
+    onMount: s => { speak(e.disp || e.w, lang); s.querySelector('#add-dict').onclick = ev => { addDictEntry(lang, e); ev.target.disabled = true; ev.target.textContent = '✓ Ajouté'; }; }
+  });
 }
 
 // ---------- Ma bibliothèque ----------

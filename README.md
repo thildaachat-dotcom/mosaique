@@ -77,3 +77,13 @@ Bibliothèques embarquées (dans `vendor/`) :
 | kuromoji + dictionnaire IPADIC | analyse du japonais ; ~18 Mo téléchargés à la première analyse, puis gardés en cache | Apache 2.0 |
 | pinyin-pro | pinyin | MIT |
 | Liste de mots CC-CEDICT | découpage du chinois | CC BY-SA 4.0 |
+
+## Grand dictionnaire hors ligne
+
+`vendor/dict/{ja,zh,ko,ar}.json` est généré par `node tools/build-dicts.mjs <dossier>`. Le dossier doit contenir les paquets npm `@langle/*` décompressés : ja, zh, ko, ar, ja-en, zh-en, zh-fr, ko-en, ar-en, fr-ja, fr-ko, fr-ar.
+
+- Licence des données : CC BY-SA 4.0.
+- Sources : JMdict (EDRDG), CC-CEDICT, Wiktionary et Wiktionnaire.
+- Pour le japonais, le coréen et l'arabe, une partie des traductions françaises vient d'un croisement automatique avec le Wiktionnaire. L'anglais sert de complément.
+
+Chaque dictionnaire est téléchargé à la demande, puis gardé dans un cache durable hors ligne.

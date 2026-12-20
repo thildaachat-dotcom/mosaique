@@ -5,6 +5,7 @@ import { getCard, category, CAT_LABEL } from './srs.js';
 import { speak } from './speech.js';
 import { esc } from './textutil.js';
 import { lookupLinks } from './lyrics.js';
+import { lookupWord, dictLoaded, dictWanted, loadDict } from './dict.js';
 import { pronOfVocab } from './exercises.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
@@ -75,23 +76,31 @@ export function wordSheet(lang, id, tok, ctx, extra = {}) {
   const v = id ? vocab(lang, id) : null;
   const ctxHTML = ctx && ctx.text ? `<div class="word-ctx"><p class="muted small">Dans cette phrase</p><div class="row gap"><span lang="${lang}" class="${lang === 'ar' ? 'rtl' : ''}">${esc(ctx.text)}</span><button class="play mini" data-say="${esc(ctx.text)}" data-lang="${lang}" aria-label="Réécouter la phrase">▶︎</button><button class="play mini" data-say-slow="${esc(ctx.text)}" data-lang="${lang}" aria-label="Phrase au ralenti">🐢</button></div>${ctx.fr ? `<p class="small">${esc(ctx.fr)}</p>` : ''}</div>` : '';
   if (!v) {
+    // pas dans les leçons : on regarde dans le grand dictionnaire (chargé s'il a déjà été téléchargé)
+    if (!dictLoaded(lang) && dictWanted(lang) && !extra._tried) { loadDict(lang).catch(() => {}).finally(() => wordSheet(lang, id, tok, ctx, { ...extra, _tried: true })); return; }
+    const de = dictLoaded(lang) ? lookupWord(lang, tok, extra.base) : null;
     const kana = extra.kana && extra.kana !== tok ? extra.kana : '';
     const pr = [kana, extra.rom].filter(Boolean).join(' · ');
-    const look = extra.base || tok || '';
+    const look = (de && de.w) || extra.base || tok || '';
     const links = lookupLinks(lang, look);
     sheet(`<div class="word-head"><div class="word-big" lang="${lang}">${esc(tok)}</div>${tok ? `<div class="word-audio"><button class="play" data-say="${esc(tok)}" data-lang="${lang}">▶︎</button><button class="play slow" data-say-slow="${esc(tok)}" data-lang="${lang}">🐢</button></div>` : ''}</div>
-      ${pr ? `<p class="word-pron">${esc(pr)}</p>` : ''}
-      ${extra.base ? `<p class="small">Forme de dictionnaire : <b lang="${lang}">${esc(extra.base)}</b></p>` : ''}
-      <p class="muted small">Ce mot n\u2019est pas encore dans le dictionnaire intégré. Note son sens pour l\u2019ajouter à tes mots et à tes révisions :</p>${ctxHTML}
-      <form class="row gap" id="add-mean"><input name="fr" placeholder="Sens en français" required style="flex:1"><button class="btn primary">Ajouter</button></form>
-      <p class="small muted mt">Chercher le sens : ${links.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join(' · ')}</p>`, {
+      ${pr && !de ? `<p class="word-pron">${esc(pr)}</p>` : ''}
+      ${de ? dictEntryHTML(lang, de, tok) : `${extra.base ? `<p class="small">Forme de dictionnaire : <b lang="${lang}">${esc(extra.base)}</b></p>` : ''}
+        <p class="muted small">${dictWanted(lang) ? 'Ce mot n\u2019est ni dans tes leçons ni dans le grand dictionnaire.' : `Ce mot n\u2019est pas dans tes leçons. <a href="#/dict" onclick="document.querySelectorAll('.sheet-wrap').forEach(w=>w.remove())">Télécharge le grand dictionnaire</a> pour voir son sens automatiquement.`}</p>`}
+      ${ctxHTML}
+      ${de ? `<button class="btn primary" id="add-dict">＋ Ajouter à mes mots et à mes révisions</button><details class="mt"><summary class="small">Noter un autre sens</summary>` : '<p class="muted small">Note son sens pour l\u2019ajouter à tes mots et à tes révisions :</p>'}
+      <form class="row gap" id="add-mean"><input name="fr" placeholder="Sens en français" required style="flex:1" value="${de ? esc((de.fr || '').split(',')[0]) : ''}"><button class="btn ${de ? '' : 'primary'}">Ajouter</button></form>${de ? '</details>' : ''}
+      <p class="small muted mt">Autres dictionnaires : ${links.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join(' · ')}</p>`, {
       onMount: s => {
+        const note = [extra.base ? `Forme de dictionnaire : ${extra.base}` : '', ctx && ctx.text ? `Vu dans : ${ctx.text}${ctx.fr ? ' — ' + ctx.fr : ''}` : ''].filter(Boolean).join(' · ');
+        const ad = s.querySelector('#add-dict');
+        if (ad) ad.onclick = () => { addDictEntry(lang, de, note); closeSheet(); window.dispatchEvent(new HashChangeEvent('hashchange')); };
         s.querySelector('#add-mean').onsubmit = e => {
           e.preventDefault();
           const fr = e.target.fr.value.trim(); if (!fr) return;
           const nid = 'u_' + Math.random().toString(36).slice(2, 10);
-          const r = lang === 'ja' ? (extra.kana || tok) : (extra.rom || '');
-          store.lang(lang).user.vocab[nid] = { w: tok, r, fr, pos: 'mot', ex: null, exfr: '', note: [extra.base ? `Forme de dictionnaire : ${extra.base}` : '', ctx && ctx.text ? `Vu dans : ${ctx.text}${ctx.fr ? ' — ' + ctx.fr : ''}` : ''].filter(Boolean).join(' · '), user: true };
+          const r = lang === 'ja' ? (extra.kana || (de && de.r) || tok) : (extra.rom || (de && de.rom) || '');
+          store.lang(lang).user.vocab[nid] = { w: tok, r, fr, pos: (de && de.pos) || 'mot', ex: null, exfr: '', note, user: true };
           addToReview(lang, nid); store.save();
           toast('Ajouté à tes mots et à tes révisions');
           closeSheet();
@@ -128,6 +137,27 @@ export function wordSheet(lang, id, tok, ctx, extra = {}) {
       s.querySelector('[data-a=srs]').onclick = e => { addToReview(lang, id); e.target.disabled = true; e.target.textContent = '✓ Dans mes révisions'; toast('Ajouté à tes révisions'); };
     }
   });
+}
+
+// Fiche d'une entrée du grand dictionnaire.
+export function dictEntryHTML(lang, e, shownAs) {
+  const extra = !e.x ? '' : lang === 'ja' ? `Autres graphies : ${e.x.split('|').join(' · ')}` : lang === 'zh' ? [e.x.split('|')[0] && `Traditionnel : ${e.x.split('|')[0]}`, e.x.split('|')[1] && `Classificateur : ${e.x.split('|')[1]}`].filter(Boolean).join(' · ') : lang === 'ko' ? `Hanja : ${e.x}` : `Racine : ${e.x}`;
+  return `<div class="dict-entry">
+    ${shownAs !== undefined && shownAs !== e.w ? `<p class="small">Forme de dictionnaire : <b lang="${lang}" class="${lang === 'ar' ? 'rtl' : ''}">${esc(e.disp || e.w)}</b> <button class="play mini" data-say="${esc(e.disp || e.w)}" data-lang="${lang}">▶︎</button></p>` : ''}
+    <p class="word-pron">${esc([lang === 'ja' && e.r, e.rom].filter(Boolean).join(' · '))}${e.pos ? ` <span class="chip">${esc(e.pos)}</span>` : ''}</p>
+    ${e.fr ? `<p class="word-fr">${esc(e.fr)}</p>` : ''}
+    ${e.en ? `<p class="small ${e.fr ? 'muted' : ''}"><span class="chip">EN</span> ${esc(e.en)}</p>` : ''}
+    ${extra ? `<p class="small muted" lang="${lang}">${esc(extra)}</p>` : ''}
+  </div>`;
+}
+export function addDictEntry(lang, e, note = '') {
+  const U = store.lang(lang).user.vocab;
+  const ex = Object.entries(U).find(([, v]) => v.w === (e.disp || e.w));
+  const nid = ex ? ex[0] : 'u_' + Math.random().toString(36).slice(2, 10);
+  if (!ex) U[nid] = { w: e.disp || e.w, r: lang === 'ja' ? (e.r || e.w) : (e.rom || ''), fr: e.fr ? e.fr.split(/ ?[,;] ?/).slice(0, 3).join(', ') : `(en anglais) ${e.en.split(' ; ')[0]}`, pos: e.pos || 'mot', ex: null, exfr: '', note: [e.fr && e.en ? 'EN : ' + e.en : '', note].filter(Boolean).join(' · '), user: true, dict: true };
+  addToReview(lang, nid); store.save();
+  toast('Ajouté à tes mots et à tes révisions');
+  return nid;
 }
 
 export function vocabCard(lang, id) {

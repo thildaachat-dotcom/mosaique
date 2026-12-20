@@ -417,6 +417,7 @@ async function boot() {
   installGlobalHandlers();
   window.addEventListener('hashchange', render);
   render();
+  setTimeout(() => import('./dict.js').then(d => d.warmDicts(store.state.settings.lang)), 1500);
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     // Nouvelle version : on recharge une fois dès qu'elle prend le relais (la progression est déjà enregistrée).
     const hadController = !!navigator.serviceWorker.controller;
