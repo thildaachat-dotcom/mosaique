@@ -9,7 +9,7 @@ import { $, $$, cur, go, toast, sheet, closeSheet, confirmBox, header, vocabCard
 import { analyzeLyrics, kuromojiReady, textKey, tokId } from './lyrics.js';
 import { DICT_INFO, loadDict, dictLoaded, dictWanted, lookupWord } from './dict.js';
 import { startSession, sentRow } from './app.js';
-import { themes, songs, LANG_LABEL } from '../data/music.js';
+import { themes, songs, albums, LANG_LABEL } from '../data/music.js';
 import { hasKey, analyzeLine } from './ai.js';
 
 const main = () => $('#main');
@@ -331,10 +331,30 @@ function lyricsForm(lang, prefill = {}) {
   </form>`;
 }
 
+function songRow(s, withLyr, label) {
+  return `<a class="li" href="#/song/${s.id}"><span class="lang-badge l-${s.lang}">${LANG_LABEL[s.lang].slice(0, 2).toUpperCase()}</span><span><b>${label ? `<span class="muted">${esc(label)} · </span>` : ''}${esc(s.title)}</b><small>${esc(s.artist || '')}${withLyr.has(s.id) ? `${s.artist ? ' · ' : ''}📝 paroles décortiquées` : ''}</small></span><span class="chev">›</span></a>`;
+}
+function albumRow(a, withLyr) {
+  const tr = songs.filter(s => s.album === a.id), n = tr.filter(s => withLyr.has(s.id)).length;
+  return `<a class="li" href="#/album/${a.id}"><span class="sc-ico">📁</span><span><b>${esc(a.title)}</b><small>${tr.length} chansons${n ? ` · 📝 ${n} décortiquée(s)` : ''}</small></span><span class="chev">›</span></a>`;
+}
+export function viewAlbum(id) {
+  const a = albums.find(x => x.id === id);
+  if (!a) return go('#/music');
+  const tr = songs.filter(s => s.album === id);
+  const withLyr = new Set(allLyrics().map(o => o.y.songId).filter(Boolean));
+  const secs = [...new Set(tr.map(s => s.sec || ''))];
+  main().innerHTML = `${header(a.title, '#/music')}
+    <div class="page">
+      <div class="card"><div class="sc-ico big">${a.icon}</div><h2>${esc(a.title)}</h2><p class="small">${esc(a.desc)} ${tr.length} chansons : ouvre-en une pour coller ses paroles et les décortiquer.</p></div>
+      ${secs.map(sec => `${sec ? `<h3 class="sec">${esc(sec)}</h3>` : ''}<div class="list">${tr.filter(s => (s.sec || '') === sec).map(s => songRow(s, withLyr, s.tag)).join('')}</div>`).join('')}
+    </div>`;
+}
+
 export function viewMusic() {
   const lang = cur();
   const groups = [...new Set(songs.map(s => s.group))];
-  const all = allLyrics(), mine = all.filter(o => !o.y.songId), withLyr = new Set(all.map(o => o.y.songId).filter(Boolean));
+  const all = allLyrics(), mine = all.filter(o => !o.y.songId || !songs.some(s => s.id === o.y.songId)), withLyr = new Set(all.map(o => o.y.songId).filter(Boolean));
   main().innerHTML = `${header('Music Lab', '#/explore')}
     <div class="page" data-lang="${lang}">
       <div class="card"><h3>🎤 Comprendre vraiment tes chansons</h3><p class="small">Ouvre une chanson et colle ses paroles une fois : l\u2019app les affiche <b>en kanji avec furigana + rōmaji</b> (japonais), <b>en caractères + pinyin</b> (mandarin), <b>en hangeul + romanisation</b> (coréen), relie chaque mot au dictionnaire, garde tes traductions et crée des exercices. Tout se fait hors ligne et reste privé sur ton téléphone.</p>
@@ -343,7 +363,7 @@ export function viewMusic() {
       <h3 class="sec">Thèmes musicaux</h3>
       <p class="muted small">Des phrases <b>originales</b> qui reprennent le vocabulaire et l\u2019émotion de tes chansons.</p>
       <div class="theme-row">${themes.map(t => `<a class="theme" href="#/theme/${t.id}"><span>${t.icon}</span><b>${esc(t.title)}</b></a>`).join('')}</div>
-      ${groups.map(g => `<h3 class="sec">${esc(g)}</h3><div class="list">${songs.filter(s => s.group === g).map(s => `<a class="li" href="#/song/${s.id}"><span class="lang-badge l-${s.lang}">${LANG_LABEL[s.lang].slice(0, 2).toUpperCase()}</span><span><b>${esc(s.title)}</b><small>${esc(s.artist)}${withLyr.has(s.id) ? ' · 📝 paroles décortiquées' : ''}</small></span><span class="chev">›</span></a>`).join('')}</div>`).join('')}
+      ${groups.map(g => `<h3 class="sec">${esc(g)}</h3><div class="list">${albums.filter(a => songs.some(s => s.album === a.id && s.group === g)).map(a => albumRow(a, withLyr)).join('')}${songs.filter(s => s.group === g && !s.album).map(s => songRow(s, withLyr)).join('')}</div>`).join('')}
       <p class="muted small center">Aucune parole protégée n\u2019est intégrée à l\u2019application : ce sont celles que tu colles, gardées sur ton appareil.</p>
     </div>`;
 }
@@ -354,10 +374,11 @@ export function viewSong(id) {
   const o = songLyrics(id);
   if (o) return lyricsPage(o.y, o.l, s);
   const canLyr = LYR_LANGS.includes(s.lang);
-  const q = encodeURIComponent(`${s.title} ${s.artist !== '—' && s.artist !== 'Divers' ? s.artist : ''} ${SEARCH_WORD[s.lang] || 'lyrics'}`);
-  main().innerHTML = `${header(s.artist, '#/music')}
+  const q = encodeURIComponent(`${s.title} ${s.artist && s.artist !== '—' && s.artist !== 'Divers' ? s.artist : s.album ? (albums.find(a => a.id === s.album) || {}).title || '' : ''} ${SEARCH_WORD[s.lang] || 'lyrics'}`);
+  const alb = s.album && albums.find(a => a.id === s.album);
+  main().innerHTML = `${header(s.artist || (alb ? alb.title : s.title), alb ? '#/album/' + alb.id : '#/music')}
     <div class="page" data-lang="${canLyr ? s.lang : cur()}">
-      <div class="card"><span class="chip">${LANG_LABEL[s.lang]}</span><h2 class="song-t">${esc(s.title)}</h2><p class="muted">${esc(s.artist)}</p>${s.note ? `<p class="small">${esc(s.note)}</p>` : ''}
+      <div class="card"><span class="chip">${LANG_LABEL[s.lang]}</span><h2 class="song-t">${esc(s.title)}</h2><p class="muted">${[s.artist, alb ? `${s.tag ? s.tag + ' · ' : ''}${alb.title}` : ''].filter(Boolean).map(esc).join(' — ')}</p>${s.note ? `<p class="small">${esc(s.note)}</p>` : ''}
       ${s.lang === 'en' ? `<p class="small muted">Chantée surtout en anglais : travaille plutôt son thème ci-dessous.</p>` : ''}</div>
       ${s.title_t ? `<div class="card" data-lang="ja"><h3>Comprendre le titre</h3><div class="big-sent">${sentenceHTML('ja', s.title_t, { ruby: true })} <button class="play mini" data-say="${esc(surface('ja', s.title_t))}" data-lang="ja">▶︎</button></div><p class="s-pron">${esc(pron('ja', s.title_t))}</p><p><b>${esc(s.title_fr)}</b></p><p class="small">${esc(s.title_note)}</p></div>` : ''}
       ${canLyr ? `<div class="card"><h3>📝 Les paroles, décortiquées</h3>
@@ -486,9 +507,9 @@ async function ensureAna(y, lang, status) {
 
 function lyricsPage(y, lang, song) {
   const set = lyrSettings();
-  const back = '#/music';
+  const back = song && song.album ? '#/album/' + song.album : '#/music';
   const toggles = [ABOVE[lang] && ['ruby', ABOVE[lang]], ['rom', LINE[lang]], ['fr', 'Traduction']].filter(Boolean);
-  main().innerHTML = `${header(song ? song.artist : y.title, back)}
+  main().innerHTML = `${header(song ? (song.artist || song.title) : y.title, back)}
     <div class="page" data-lang="${lang}">
       <div class="card"><span class="chip">${META[lang].name}</span><h2 class="song-t">${esc(y.title)}</h2><p class="muted">${esc(y.artist || '')}</p>${song && song.note ? `<p class="small">${esc(song.note)}</p>` : ''}
         <div class="row gap wrap mt"><button class="btn primary" id="train">🎯 S\u2019entraîner</button>${hasKey() ? '<button class="btn" id="ai-all">✨ Traduire & expliquer (IA)</button>' : ''}<button class="btn ghost" id="edit">✏️ Modifier</button><button class="btn ghost" id="del">🗑</button></div></div>

@@ -389,6 +389,7 @@ const routes = [
   [/^#\/culture\/([^/]+)$/, X.viewCulture],
   [/^#\/music$/, X.viewMusic],
   [/^#\/song\/([^/]+)$/, X.viewSong],
+  [/^#\/album\/([^/]+)$/, X.viewAlbum],
   [/^#\/theme\/([^/]+)$/, X.viewTheme],
   [/^#\/lyrics\/new$/, X.viewLyricsNew],
   [/^#\/lyrics\/([^/]+)$/, X.viewLyrics],
@@ -412,7 +413,7 @@ const TABS = [['#/', 'Accueil', '⌂'], ['#/course', 'Cours', '❖'], ['#/review
 function tabbar() {
   const h = location.hash || '#/';
   const active = h === '#/' || h === '' ? '#/' : (TABS.find(t => t[0] !== '#/' && h.startsWith(t[0])) || [])[0] ||
-    (/(scene|travel|culture|music|song|theme|lyrics|chat|library|obsession|item|dict|pron|studio|tones|game)/.test(h) ? '#/explore' : /lesson|levels|placement|exam/.test(h) ? '#/course' : /settings|rewards/.test(h) ? '#/profile' : '');
+    (/(scene|travel|culture|music|song|album|theme|lyrics|chat|library|obsession|item|dict|pron|studio|tones|game)/.test(h) ? '#/explore' : /lesson|levels|placement|exam/.test(h) ? '#/course' : /settings|rewards/.test(h) ? '#/profile' : '');
   $('#tabs').innerHTML = TABS.map(([href, label, ico]) => `<a href="${href}" class="${active === href ? 'on' : ''}"><span>${ico}</span>${label}</a>`).join('');
 }
 
