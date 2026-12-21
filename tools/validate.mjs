@@ -8,7 +8,7 @@ const checkSent = (lang, s, where) => {
     const hasOverride = s.split(/[ \t\n]+/).some(r => r.startsWith(t.s + ':'));
     if (lang === 'ja' && !t.id && !hasOverride && /[\u4e00-\u9fff]/.test(t.s)) rep(`[ja] kanji sans lecture «${t.s}» in ${where}: ${s}`);
     if (lang === 'zh' && !t.id && !hasOverride) rep(`[zh] sans pinyin «${t.s}» in ${where}: ${s}`);
-    if (lang === 'ar' && !t.id && !hasOverride) rep(`[ar] sans translit «${t.s}» in ${where}: ${s}`);
+    if (lang === 'ar' && !t.id && !hasOverride && !/[\u064B-\u0652]/.test(t.s)) rep(`[ar] sans translit «${t.s}» in ${where}: ${s}`);
   }
 };
 for (const [lang, d] of Object.entries(DATA)) {

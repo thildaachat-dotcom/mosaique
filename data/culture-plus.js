@@ -177,7 +177,31 @@ export const more = {
     C('ar-c18', 'Géographie', 'Pas que du désert', '🏔️', [
       'Le <b>Liban</b> a des stations de ski. Le <b>Maroc</b> a les sommets enneigés de l’Atlas et des plages de surf. L’<b>Irak</b>, l’ancienne Mésopotamie, est l’un des berceaux de l’agriculture et de l’écriture. Les <b>Comores</b> sont des îles tropicales de l’océan Indien.',
       'Le monde arabe abrite aussi d’autres peuples et langues bien vivants : les <b>Amazighs</b> (Berbères) au Maghreb, dont la langue est officielle au Maroc et en Algérie, ou les <b>Kurdes</b> au Moyen-Orient.'
-    ], [Q('Dans quel pays arabe peut-on faire du ski ?', ['Le Liban', 'Le Qatar', 'Les Comores'], 0), Q('Comment s’appellent les Berbères dans leur langue ?', ['Les Amazighs', 'Les Kurdes', 'Les Nubiens'], 0)])
+    ], [Q('Dans quel pays arabe peut-on faire du ski ?', ['Le Liban', 'Le Qatar', 'Les Comores'], 0), Q('Comment s’appellent les Berbères dans leur langue ?', ['Les Amazighs', 'Les Kurdes', 'Les Nubiens'], 0)]),
+    C('ar-p1', 'Littérature', 'Al-Khansāʾ, la poétesse', '🌙', [
+      '<b>Al-Khansāʾ</b> (<bdi>الخَنْسَاء</bdi>, VIIe siècle) est la plus célèbre poétesse arabe. Elle est connue pour ses <b>élégies</b> (رِثَاء, <i>rithāʾ</i>), écrites pour pleurer ses frères Ṣakhr et Muʿāwiya. Elle a embrassé l\u2019islam et fait partie des Compagnons du Prophète ﷺ.',
+      '<span class="verse" lang="ar" dir="rtl">وَإِنَّ صَخْرًا لَتَأْتَمُّ الهُدَاةُ بِهِ ... كَأَنَّهُ عَلَمٌ فِي رَأْسِهِ نَارُ</span>',
+      '« Et Ṣakhr, même les guides le prennent pour modèle, comme une montagne au sommet de laquelle brûle un feu. » Le feu allumé en haut d\u2019une montagne guidait les voyageurs dans la nuit : son frère était pour elle un repère.'
+    ], [{ q: 'Quel genre a rendu al-Khansāʾ célèbre ?', opts: ['L\u2019élégie (rithāʾ)', 'La comédie', 'Le roman'], a: 0 }, { q: 'Pour qui a-t-elle écrit ses poèmes les plus connus ?', opts: ['Ses frères', 'Un roi', 'Sa ville'], a: 0 }]),
+    C('ar-p2', 'Littérature', 'Al-Mutanabbī, le plus cité', '⚔️', [
+      '<b>Al-Mutanabbī</b> (<bdi>المُتَنَبِّي</bdi>, 915-965), né à Koufa en Irak, est souvent considéré comme le plus grand poète de langue arabe. Beaucoup de ses vers sont devenus des proverbes.',
+      '<span class="verse" lang="ar" dir="rtl">الخَيْلُ وَاللَّيْلُ وَالبَيْدَاءُ تَعْرِفُنِي ... وَالسَّيْفُ وَالرُّمْحُ وَالقِرْطَاسُ وَالقَلَمُ</span>',
+      '« Les chevaux, la nuit et le désert me connaissent, ainsi que l\u2019épée, la lance, le papier et la plume. »',
+      '<span class="verse" lang="ar" dir="rtl">مَا كُلُّ مَا يَتَمَنَّى المَرْءُ يُدْرِكُهُ ... تَجْرِي الرِّيَاحُ بِمَا لَا تَشْتَهِي السُّفُنُ</span>',
+      '« L\u2019homme n\u2019obtient pas tout ce qu\u2019il désire : les vents soufflent dans un sens que les navires ne souhaitent pas. » On le cite encore aujourd\u2019hui quand les choses ne se passent pas comme prévu.'
+    ], [{ q: 'D\u2019où venait al-Mutanabbī ?', opts: ['De Koufa (Irak)', 'Du Caire', 'De Fès'], a: 0 }, { q: 'Dans le second vers, que font les vents ?', opts: ['Ils poussent les navires vers le port', 'Ils soufflent là où les navires ne le veulent pas', 'Ils s\u2019arrêtent'], a: 1 }]),
+    C('ar-p3', 'Littérature', 'Aḥmad Shawqī, le prince des poètes', '👑', [
+      '<b>Aḥmad Shawqī</b> (<bdi>أَحْمَد شَوْقِي</bdi>, 1868-1932), poète égyptien, a reçu en 1927 le titre de <b>« prince des poètes »</b> (أَمِير الشُّعَرَاء). Ses vers sur l\u2019éducation et la morale sont appris dans les écoles du monde arabe.',
+      '<span class="verse" lang="ar" dir="rtl">قُمْ لِلْمُعَلِّمِ وَفِّهِ التَّبْجِيلَا ... كَادَ المُعَلِّمُ أَنْ يَكُونَ رَسُولَا</span>',
+      '« Lève-toi pour le maître et rends-lui tout l\u2019honneur qu\u2019il mérite : le maître est presque un messager. »',
+      '<span class="verse" lang="ar" dir="rtl">وَإِنَّمَا الأُمَمُ الأَخْلَاقُ مَا بَقِيَتْ ... فَإِنْ هُمُ ذَهَبَتْ أَخْلَاقُهُمْ ذَهَبُوا</span>',
+      '« Les nations ne durent que tant que dure leur morale : si leur morale disparaît, elles disparaissent aussi. »'
+    ], [{ q: 'Quel titre a reçu Aḥmad Shawqī ?', opts: ['Prince des poètes', 'Roi du désert', 'Père de la grammaire'], a: 0 }, { q: 'Selon son vers, à qui doit-on se lever ?', opts: ['Au maître (l\u2019enseignant)', 'Au roi', 'Au voisin'], a: 0 }]),
+    C('ar-p4', 'Littérature', 'Livres à lire', '📚', [
+      '<b>Le Prophète</b> de Khalil Gibran (1923) : 26 courts poèmes en prose sur l\u2019amour, le mariage, les enfants, l\u2019amitié, le travail… Gibran était libanais ; le livre, écrit en anglais, existe en français et en arabe (النَّبِيّ).',
+      '<b>Les Mille et Une Nuits</b> (أَلْف لَيْلَة وَلَيْلَة) : Shéhérazade raconte chaque nuit une histoire pour sauver sa vie. Choisis une édition pour la jeunesse ou des contes choisis pour commencer.',
+      'Pour la poésie classique, une anthologie bilingue (arabe-français) permet de lire les vers d\u2019al-Khansāʾ, d\u2019al-Mutanabbī ou de Shawqī avec la traduction en face.'
+    ], [{ q: 'Qui a écrit « Le Prophète » (1923) ?', opts: ['Khalil Gibran', 'Aḥmad Shawqī', 'Al-Mutanabbī'], a: 0 }])
   ]
 };
 

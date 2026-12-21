@@ -1,5 +1,5 @@
 // Généré par tools/build-sw.mjs — ne pas modifier à la main.
-const VERSION = 'mosaique-932189f34b';
+const VERSION = 'mosaique-6086fd3b44';
 const DICT = 'mosaique-dict-v1';
 const FILES = [
  "./",
@@ -11,6 +11,8 @@ const FILES = [
  "./data/levels.js",
  "./data/music.js",
  "./data/pron.js",
+ "./data/quotes.js",
+ "./data/scenes-plus.js",
  "./data/zh.js",
  "./icons/apple-touch-icon.png",
  "./icons/icon-192.png",

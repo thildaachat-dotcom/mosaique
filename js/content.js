@@ -5,11 +5,15 @@ import ar from '../data/ar.js';
 import ko from '../data/ko.js';
 import { store } from './store.js';
 import { more as CULT_MORE, extend as CULT_EXT } from '../data/culture-plus.js';
+import { moreScenes } from '../data/scenes-plus.js';
+import { quotes as QUOTES } from '../data/quotes.js';
 import { kanaToRomaji, normArabic, esc, hangulRoman } from './textutil.js';
 
 export const DATA = { ja, zh, ar, ko };
 // Fiches culture supplémentaires (data/culture-plus.js) : ajoutées à la suite, paragraphes complémentaires.
 for (const [l, list] of Object.entries(CULT_MORE)) { const ids = new Set(DATA[l].culture.map(c => c.id)); DATA[l].culture.push(...list.filter(c => !ids.has(c.id))); }
+for (const [l, list] of Object.entries(moreScenes)) { const ids = new Set(DATA[l].scenes.map(x => x.id)); DATA[l].scenes.push(...list.filter(x => !ids.has(x.id))); }
+export { QUOTES };
 for (const [id, paras] of Object.entries(CULT_EXT)) { const c = DATA[id.slice(0, 2)].culture.find(x => x.id === id); if (c) c.body.push(...paras); }
 export const META = {
   ja: { name: 'Japonais', native: '日本語', flag: '日', readingLabel: 'Kana / rōmaji' },

@@ -1,6 +1,6 @@
 // Espaces immersifs : Drama & Anime Academy, Travel Simulator, Culture & History, Music Lab.
 import { store } from './store.js';
-import { DATA, META, vocab, tokens, surface, pron, sentenceHTML, segment, findByForm, segHTML, PRON_KIND, PRON_HINT, nativeKind, spaced } from './content.js';
+import { DATA, META, vocab, tokens, surface, pron, sentenceHTML, segment, findByForm, segHTML, PRON_KIND, PRON_HINT, nativeKind, spaced, QUOTES } from './content.js';
 import { exComprehend, exListenSentence, exOrder, exDictation, exCloze, exRecognize, exListen, exSpeakSentence, exTranslateSentence } from './exercises.js';
 import { review, logSkill, logHistory } from './srs.js';
 import { speak, recognitionAvailable, listen } from './speech.js';
@@ -40,18 +40,32 @@ export function viewScenes() {
   const genres = [...new Set(sc.flatMap(s => s.genre))];
   main().innerHTML = `${header('Drama & Anime Academy', '#/explore')}
     <div class="page" data-lang="${lang}">
-      <p class="muted">Des scènes <b>originales</b> écrites pour apprendre, dans l\u2019esprit des genres que tu aimes. Aucun dialogue n\u2019est copié d\u2019une série.</p>
+      <p class="muted">Des scènes <b>originales</b> écrites pour apprendre, inspirées de vraies séries et animés. Les <b>répliques cultes</b> sont de courtes citations, toujours avec le nom de l\u2019œuvre.</p>
+      ${quoteOfDay(lang)}
       <div class="chips-row">${['Tous', ...genres].map((g, i) => `<button class="chip ${i ? '' : 'on'}" data-g="${esc(g)}">${esc(g)}</button>`).join('')}</div>
       <div class="scene-list">${sc.map(s => `<a class="scene-card" data-genres="${esc(s.genre.join('|'))}" href="#/scene/${s.id}">
         <div class="sc-title" lang="${lang}">${esc(s.title)}</div><b>${esc(s.fr)}</b>
-        <div class="row gap wrap">${s.genre.map(g => `<span class="chip">${esc(g)}</span>`).join('')}<span class="chip">${esc(s.level)}</span>${L.scenes[s.id]?.done ? `<span class="chip ok">✓ ${pct(L.scenes[s.id].best)}</span>` : ''}</div>
+        <div class="row gap wrap">${s.genre.map(g => `<span class="chip">${esc(g)}</span>`).join('')}<span class="chip">${esc(s.level)}</span>${QUOTES[lang]?.some(q => q.scene === s.id) ? '<span class="chip">💬 réplique</span>' : ''}${L.scenes[s.id]?.done ? `<span class="chip ok">✓ ${pct(L.scenes[s.id].best)}</span>` : ''}</div>
         <small class="muted">${esc(s.inspired)}</small></a>`).join('')}</div>
-      <div class="card hint"><b>Bientôt plus de scènes</b><p class="muted small">Le format est prévu pour ajouter facilement de nouvelles scènes (fichier de données). Tu peux aussi créer tes propres fiches à partir d\u2019une réplique avec ✨.</p></div>
     </div>`;
   $$('[data-g]').forEach(b => b.onclick = () => {
     $$('[data-g]').forEach(x => x.classList.toggle('on', x === b));
     $$('.scene-card').forEach(c => c.style.display = b.dataset.g === 'Tous' || c.dataset.genres.split('|').includes(b.dataset.g) ? '' : 'none');
   });
+}
+
+function quoteCard(lang, q, title) {
+  return `<div class="card quote-card"><div class="qc-h">${title}</div><div class="qc-t" lang="${lang}"${lang === 'ar' ? ' dir="rtl"' : ''}>${esc(q.t)}</div><div class="qc-r">${esc(q.r)}</div><div class="qc-fr">« ${esc(q.fr)} »</div>
+    <div class="row gap wrap qc-src"><span class="muted small">— ${esc(q.who)} · <i>${esc(q.src)}</i></span><button class="play mini" data-say="${esc(q.t)}" data-lang="${lang}">▶︎</button></div></div>`;
+}
+// Une réplique différente chaque jour.
+function quoteOfDay(lang) {
+  const list = QUOTES[lang] || [];
+  if (!list.length) return '';
+  const d = new Date(); let h = 0;
+  for (const ch of `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}-${lang}`) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const q = list[h % list.length];
+  return quoteCard(lang, q, q.kind === 'expr' ? '🗣️ Expression du jour' : '💬 Réplique du jour');
 }
 
 export function viewScene(id, tab = 'read') {
@@ -74,6 +88,7 @@ export function viewScene(id, tab = 'read') {
         <div class="bubble"><div class="b-main">${sentenceHTML(lang, l.t)}</div><div class="b-r">${esc(pron(lang, l.t))}</div><div class="b-t">${esc(l.fr)}</div>
         <div class="b-audio"><button class="play mini" data-say="${esc(surface(lang, l.t))}" data-lang="${lang}">▶︎</button><button class="play mini slow" data-say-slow="${esc(surface(lang, l.t))}" data-lang="${lang}">🐢</button><button class="mini-btn reveal" data-i="${i}">FR</button></div></div></div>`).join('')}</div>
       <p class="muted small">Touche chaque mot pour sa définition, sa catégorie grammaticale et sa prononciation.</p>
+      ${(QUOTES[lang] || []).filter(q => q.scene === s.id).map(q => quoteCard(lang, q, q.kind === 'expr' ? '🗣️ Expression à retenir' : '💬 Réplique culte')).join('')}
       <div class="card"><h3>Compréhension</h3>${s.questions.map((q, qi) => `<div class="q" data-q="${qi}"><p><b>${esc(q.q)}</b></p><div class="opts small">${q.opts.map((o, oi) => `<button class="opt" data-o="${oi}">${esc(o)}</button>`).join('')}</div></div>`).join('')}</div>`;
   } else if (tab === 'vocab') {
     body = `<div class="vgrid">${ids.map(i => vocabCard(lang, i)).join('')}</div><button class="btn" id="add-all">＋ Ajouter tout le vocabulaire à mes révisions</button>`;
@@ -281,7 +296,7 @@ export function viewCultureList() {
 // Une anecdote différente chaque jour (tirée d'un paragraphe d'une fiche), pour ne pas toujours voir la même chose.
 function dailyTip(lang, arts) {
   const pool = [];
-  for (const a of arts) if (a.cat !== 'Prophètes') a.body.forEach(p => { const t = p.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(); if (t.length > 60) pool.push({ a, text: t }); });
+  for (const a of arts) if (!/^(Prophètes|Islam)/.test(a.cat)) a.body.forEach(p => { const t = p.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(); if (t.length > 60) pool.push({ a, text: t }); });
   if (!pool.length) return null;
   const d = new Date(), key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}-${lang}`;
   let h = 0; for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;

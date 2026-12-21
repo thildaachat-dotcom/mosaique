@@ -429,43 +429,52 @@ const culture = [
     quiz: [{ q: 'Quel écrivain arabe a reçu le prix Nobel en 1988 ?', opts: ['Naguib Mahfouz', 'Khalil Gibran', 'Mahmoud Darwich'], a: 0 }, { q: 'La fuṣḥā est…', opts: ['Un dialecte égyptien', 'L\u2019arabe standard', 'Une forme de poésie'], a: 1 }]
   },
   {
-    id: 'ar-c5', cat: 'Prophètes', title: 'Histoire des prophètes : sources', icon: '📖',
+    id: 'ar-i1', cat: 'Islam : l\u2019essentiel', title: 'L\u2019islam, le Coran, la Sunna', icon: '📖',
     body: [
-      '<b>Comment lire ce module.</b> Ces fiches s\u2019appuient uniquement sur <span class="tag rel">le Coran</span> et sur la <span class="tag rel">Sunna authentique</span>. Chaque affirmation renvoie à sa source (sourate:verset). Quand un détail ne se trouve pas dans ces sources, il n\u2019est pas mentionné.',
-      'Le Coran nomme <b>25 prophètes</b>, dont beaucoup sont aussi des figures de la Bible : Ādam (Adam), Nūḥ (Noé), Ibrāhīm (Abraham), Mūsā (Moïse), Dāwūd (David), ʿĪsā (Jésus)… On distingue le <b>nabī</b> (نَبِيّ, prophète) du <b>rasūl</b> (رَسُول, messager porteur d\u2019un message ou d\u2019une loi).',
-      '<b>Références</b> : le Coran (traduction française de M. Hamidullah) ; pour les hadiths, <i>Ṣaḥīḥ al-Bukhārī</i> et <i>Ṣaḥīḥ Muslim</i>, les deux recueils considérés comme les plus authentiques.'
+      '<b>Le mot « islam »</b> (الإِسْلَام) vient de la racine <b>S-L-M</b>, la même que <i>salām</i> (سَلَام, la paix). Il signifie <b>la soumission à Dieu</b>. Le <b>musulman</b> (مُسْلِم) est celui qui se soumet à Dieu.',
+      '<b>Le Coran</b> (القُرْآن, « la récitation ») compte <b>114 sourates</b> et <b>6 236 versets</b> (<i>āyāt</i>) selon le décompte utilisé dans la plupart des éditions. La première sourate est <i>al-Fātiḥa</i> (« l\u2019Ouverture », 7 versets), la plus longue est <i>al-Baqara</i> (286 versets).',
+      '<b>La Sunna</b> (السُّنَّة) désigne les <b>paroles, les actes et les approbations</b> du Prophète Muḥammad ﷺ. Elle nous parvient par les <b>hadiths</b>, rapportés avec leur chaîne de transmetteurs (<i>isnād</i>). Les deux recueils considérés comme les plus authentiques sont <i>Ṣaḥīḥ al-Bukhārī</i> et <i>Ṣaḥīḥ Muslim</i>.',
+      '<span class="muted">Références : le Coran, traduction de M. Hamidullah ; <i>Ṣaḥīḥ al-Bukhārī</i> et <i>Ṣaḥīḥ Muslim</i>.</span>'
     ],
-    reading: [{ t: 'هُوَ نَبِيٌّ:nabiyyun:nabiyy .', fr: 'C\u2019est un prophète.' }],
-    vocab: ['nabiyy', 'rasul', 'quran', 'tarikh'],
-    quiz: [{ q: 'Combien de prophètes le Coran nomme-t-il ?', opts: ['12', '25', '124 000'], a: 1 }, { q: 'Que signifie رسول ?', opts: ['Messager', 'Livre', 'Ange'], a: 0 }]
+    reading: [], vocab: ['quran'],
+    quiz: [{ q: 'Combien de sourates compte le Coran ?', opts: ['99', '114', '286'], a: 1 }, { q: 'De quelle racine vient le mot « islam » ?', opts: ['K-T-B', 'S-L-M', 'D-R-S'], a: 1 }, { q: 'La Sunna, ce sont…', opts: ['Les paroles, actes et approbations du Prophète ﷺ', 'Les noms des sourates', 'Les fêtes religieuses'], a: 0 }]
   },
   {
-    id: 'ar-c6', cat: 'Prophètes', title: 'Ibrāhīm (Abraham)', icon: '⭐',
+    id: 'ar-i2', cat: 'Islam : l\u2019essentiel', title: 'Les 5 piliers de l\u2019islam', icon: '🕋',
     body: [
-      '<span class="tag rel">Selon le Coran</span> Ibrāhīm (إِبْرَاهِيم) rejette les idoles de son peuple et proclame le Dieu unique ; il est appelé « l\u2019ami de Dieu » (<i>khalīl Allāh</i>). Le Coran rapporte qu\u2019il éleva les fondations de la Kaaba avec son fils Ismāʿīl (sourate 2, verset 127). La sourate 14 porte son nom. Le récit du sacrifice est commémoré par l\u2019Aïd al-Adha.'
+      'Le Prophète ﷺ a dit : <span class="verse" lang="ar" dir="rtl">بُنِيَ الإِسْلَامُ عَلَى خَمْسٍ</span> « L\u2019islam est bâti sur cinq (piliers). » — rapporté par al-Bukhārī (n° 8) et Muslim (n° 16).',
+      '<b>1. La shahāda</b> (الشَّهَادَة) : attester qu\u2019il n\u2019y a de divinité que Dieu et que Muḥammad est Son messager.',
+      '<b>2. La ṣalāt</b> (الصَّلَاة) : accomplir les cinq prières quotidiennes.',
+      '<b>3. La zakāt</b> (الزَّكَاة) : verser l\u2019aumône obligatoire.',
+      '<b>4. Le ṣawm</b> (الصَّوْم) : jeûner le mois de Ramadan.',
+      '<b>5. Le ḥajj</b> (الحَجّ) : faire le pèlerinage à La Mecque, pour qui en a les moyens (Coran 3:97).'
     ],
-    reading: [], vocab: ['nabiyy'], quiz: [{ q: 'Quelle sourate porte le nom d\u2019Ibrāhīm ?', opts: ['Sourate 12', 'Sourate 14', 'Sourate 19'], a: 1 }]
+    reading: [], vocab: [],
+    quiz: [{ q: 'Combien y a-t-il de piliers de l\u2019islam ?', opts: ['3', '5', '6'], a: 1 }, { q: 'Le ḥajj est obligatoire…', opts: ['Chaque année', 'Pour qui en a les moyens', 'Seulement pour les imams'], a: 1 }, { q: 'Que signifie الصَّوْم ?', opts: ['La prière', 'Le jeûne', 'L\u2019aumône'], a: 1 }]
   },
   {
-    id: 'ar-c7', cat: 'Prophètes', title: 'Yūsuf (Joseph) et Mūsā (Moïse)', icon: '⭐',
+    id: 'ar-i3', cat: 'Islam : l\u2019essentiel', title: 'Les 6 piliers de la foi (īmān)', icon: '✨',
     body: [
-      '<span class="tag rel">Selon le Coran</span> La sourate 12, entièrement consacrée à <b>Yūsuf</b>, se présente comme « le plus beau des récits » (12:3) : la jalousie de ses frères, le puits, l\u2019Égypte, les rêves interprétés, le pardon final. <b>Mūsā</b> est le prophète le plus souvent nommé dans le Coran ; son histoire (Pharaon, la sortie d\u2019Égypte, la révélation) y revient dans de nombreuses sourates.'
+      'Dans le hadith de Jibrīl (rapporté par Muslim, n° 8), le Prophète ﷺ définit la foi (الإِيمَان) : <span class="verse" lang="ar" dir="rtl">أَنْ تُؤْمِنَ بِاللّٰهِ وَمَلَائِكَتِهِ وَكُتُبِهِ وَرُسُلِهِ وَالْيَوْمِ الْآخِرِ، وَتُؤْمِنَ بِالْقَدَرِ خَيْرِهِ وَشَرِّهِ</span>',
+      '<b>1.</b> Croire en <b>Dieu</b> (Allāh) · <b>2.</b> en Ses <b>anges</b> (المَلَائِكَة) · <b>3.</b> en Ses <b>livres</b> (الكُتُب) · <b>4.</b> en Ses <b>messagers</b> (الرُّسُل) · <b>5.</b> au <b>Jour dernier</b> (اليَوْم الآخِر) · <b>6.</b> au <b>destin</b> (القَدَر), son bien et son mal.',
+      'Les cinq premiers sont aussi cités ensemble dans le Coran (4:136). Dans le même hadith, l\u2019<b>iḥsān</b> (الإِحْسَان) est défini ainsi : « adorer Dieu comme si tu Le voyais ; car si tu ne Le vois pas, Lui te voit. »'
     ],
-    reading: [], vocab: ['nabiyy', 'quran'], quiz: [{ q: 'Quelle sourate raconte l\u2019histoire de Yūsuf ?', opts: ['Sourate 12', 'Sourate 2', 'Sourate 36'], a: 0 }]
+    reading: [], vocab: [],
+    quiz: [{ q: 'Combien y a-t-il de piliers de la foi ?', opts: ['5', '6', '7'], a: 1 }, { q: 'Que signifie القَدَر ?', opts: ['Le destin', 'Les anges', 'Le pèlerinage'], a: 0 }, { q: 'Dans quel recueil se trouve le hadith de Jibrīl cité ici ?', opts: ['Ṣaḥīḥ Muslim', 'Un livre d\u2019histoire', 'Un recueil de poésie'], a: 0 }]
   },
   {
-    id: 'ar-c8', cat: 'Prophètes', title: 'ʿĪsā (Jésus)', icon: '⭐',
+    id: 'ar-i4', cat: 'Islam : l\u2019essentiel', title: 'Les 5 prières et leurs heures', icon: '🕌',
     body: [
-      '<span class="tag rel">Selon le Coran</span> ʿĪsā, fils de Maryam (Marie), est un prophète et messager, appelé <i>al-Masīḥ</i> (le Messie). La sourate 19 porte le nom de Maryam et raconte sa naissance miraculeuse. Le Coran affirme qu\u2019il n\u2019a pas été tué ni crucifié (4:157) et rejette l\u2019idée qu\u2019il soit fils de Dieu (112:1-4 ; 19:35).'
+      '« La prière demeure, pour les croyants, une prescription à des temps déterminés. » (Coran 4:103). Il y a <b>cinq prières obligatoires</b> par jour ; leurs heures suivent la course du soleil.',
+      '<b>Fajr</b> (الفَجْر) : de l\u2019aube jusqu\u2019au lever du soleil · <b>2 rakʿa</b>.',
+      '<b>Ẓuhr</b> (الظُّهْر) : quand le soleil commence à décliner, juste après midi · <b>4 rakʿa</b>.',
+      '<b>ʿAṣr</b> (العَصْر) : l\u2019après-midi, avant le coucher du soleil · <b>4 rakʿa</b>.',
+      '<b>Maghrib</b> (المَغْرِب) : juste après le coucher du soleil · <b>3 rakʿa</b>.',
+      '<b>ʿIshāʾ</b> (العِشَاء) : à la nuit tombée, quand la lueur du couchant a disparu · <b>4 rakʿa</b>.',
+      'Les heures changent chaque jour et selon la ville : pour l\u2019horaire exact, fie-toi au calendrier de ta mosquée.'
     ],
-    reading: [], vocab: ['nabiyy', 'rasul'], quiz: [{ q: 'Quelle sourate porte le nom de Maryam ?', opts: ['Sourate 19', 'Sourate 4', 'Sourate 12'], a: 0 }]
-  },
-  {
-    id: 'ar-c9', cat: 'Prophètes', title: 'Muḥammad', icon: '⭐',
-    body: [
-      '<span class="tag rel">Selon le Coran et la Sunna</span> Muḥammad (مُحَمَّد) naît à La Mecque vers 570, reçoit la première révélation vers 610 dans la grotte de Ḥirāʾ, émigre à Médine en <b>622</b> (l\u2019Hégire, début du calendrier musulman) et meurt à Médine en <b>632</b>. Le Coran l\u2019appelle le « sceau des prophètes » (<i>khātam an-nabiyyīn</i>, 33:40) : le dernier.'
-    ],
-    reading: [], vocab: ['rasul', 'nabiyy', 'tarikh'], quiz: [{ q: 'En quelle année a lieu l\u2019Hégire ?', opts: ['570', '622', '632'], a: 1 }, { q: 'Quel verset l\u2019appelle « sceau des prophètes » ?', opts: ['2:255', '33:40', '112:1'], a: 1 }]
+    reading: [], vocab: [],
+    quiz: [{ q: 'Combien de rakʿa compte la prière du Fajr ?', opts: ['2', '3', '4'], a: 0 }, { q: 'Quelle prière se fait juste après le coucher du soleil ?', opts: ['ʿAṣr', 'Maghrib', 'ʿIshāʾ'], a: 1 }, { q: 'Quel verset parle des « temps déterminés » de la prière ?', opts: ['4:103', '2:255', '112:1'], a: 0 }]
   }
 ];
 

@@ -643,3 +643,12 @@ details.cult-cat > summary::after { content:'›'; transition:transform .2s; mar
 details.cult-cat[open] > summary::after { transform:rotate(90deg); }
 details.cult-cat > summary .muted { margin-left:auto; font-weight:400; font-size:.85rem; }
 details.cult-cat > .scene-list { margin-top:.6rem; }
+
+/* Répliques cultes et vers arabes */
+.quote-card { border-left:4px solid var(--accent); }
+.quote-card .qc-h { font-weight:700; margin-bottom:.4rem; }
+.quote-card .qc-t { font-size:1.35rem; line-height:1.5; }
+.quote-card .qc-r { color:var(--muted); font-style:italic; margin:.2rem 0; }
+.quote-card .qc-fr { margin:.3rem 0; }
+.quote-card .qc-src { align-items:center; justify-content:space-between; }
+.verse { display:block; direction:rtl; text-align:center; font-size:1.3rem; line-height:2.1; margin:.6rem 0; padding:.5rem .6rem; border-radius:12px; background:color-mix(in srgb, var(--fg) 6%, transparent); }
