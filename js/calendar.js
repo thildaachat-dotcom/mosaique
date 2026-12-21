@@ -7,6 +7,7 @@ import { esc, pick, uid, today } from './textutil.js';
 import { $, $$, cur, go, toast, header, confirmBox } from './ui.js';
 import { startSession } from './app.js';
 import * as RW from './rewards.js';
+import { GOALS } from './intro.js';
 
 const main = () => $('#main');
 export const EXAM_TIMES = ['19:00', '19:30', '20:00', '20:30', '21:00', '21:30'];
@@ -364,18 +365,22 @@ export function meCardHTML() {
     <form id="me-f" class="form">
       <label>Prénom<input name="name" maxlength="40" value="${esc(p.name)}" autocomplete="given-name"></label>
       <label>Date de naissance <small class="muted">(facultatif, pour ton anniversaire)</small><input type="date" name="birth" value="${esc(p.birth)}"></label>
+      <fieldset class="me-langs"><legend class="small">Pourquoi tu apprends</legend>${GOALS.map(([k, i, n]) => `<label class="check small"><input type="checkbox" name="g_${k}" ${(p.goals || []).includes(k) ? 'checked' : ''}> ${i} ${n}</label>`).join('')}</fieldset>
       <fieldset class="me-langs"><legend class="small">Langues de ton message d\u2019anniversaire</legend>${LANGS.map(l => `<label class="check small"><input type="checkbox" name="l_${l}" ${p.langs.includes(l) ? 'checked' : ''}> ${META[l].name}</label>`).join('')}</fieldset>
       <button class="btn primary">Enregistrer</button>
-    </form><p class="small muted">Ces informations restent sur ton téléphone (et dans tes sauvegardes).</p></div>`;
+    </form><p class="small muted">Ces informations restent sur ton téléphone (et dans tes sauvegardes).</p>
+    <button class="btn small ghost" id="re-intro">Revoir la présentation</button></div>`;
 }
 export function mountMeCard() {
   const f = $('#me-f');
   if (!f) return;
+  $('#re-intro').onclick = () => { profile().intro = 0; store.saveNow(); location.hash = '#/'; location.reload(); };
   f.onsubmit = e => {
     e.preventDefault();
     const fd = Object.fromEntries(new FormData(f)), p = profile();
     p.name = (fd.name || '').trim().slice(0, 40); p.birth = fd.birth || ''; p.asked = true;
     p.langs = LANGS.filter(l => fd['l_' + l]);
+    p.goals = GOALS.map(g => g[0]).filter(k => fd['g_' + k]);
     store.saveNow(); toast('Enregistré');
   };
 }

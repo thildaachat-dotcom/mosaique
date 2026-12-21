@@ -15,6 +15,7 @@ import * as K from './keyboard.js';
 import * as G from './games.js';
 import * as RW from './rewards.js';
 import * as C from './calendar.js';
+import * as I from './intro.js';
 
 const main = () => $('#main');
 
@@ -474,6 +475,7 @@ async function boot() {
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
     }).catch(() => {});
   }
-  $('#splash')?.remove();
+  if (I.needsIntro()) I.runIntro(() => render());
+  else I.showWelcome();
 }
 boot();
