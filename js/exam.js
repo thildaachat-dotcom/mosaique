@@ -196,3 +196,17 @@ export function examTeaser(lang) {
   const n = Object.keys(L.lessons).filter(k => k.startsWith(lang + '-x-') && L.lessons[k].done).length;
   return `<a class="card exam-teaser" href="#/exam"><div><b>🎓 ${ex.noExam ? 'Vocabulaire essentiel (4 500 mots)' : 'Préparer le ' + ex.name}</b><p class="small muted">${ex.noExam ? 'Les mots les plus fréquents, par paliers' : 'Vocabulaire officiel par niveau'}${n ? ` · ${n} leçon${n > 1 ? 's' : ''} faite${n > 1 ? 's' : ''}` : ''}</p></div><span class="chev">›</span></a>`;
 }
+
+// ---------- Mots pour les jeux ----------
+// Les jeux montent de niveau : à chaque niveau, une nouvelle tranche des listes officielles (de la plus
+// fréquente à la plus rare), même si la leçon correspondante n'est pas encore faite.
+export const GAME_STEP = 15, GAME_SPAN = 30;
+export async function gameWords(lang, lvl) {
+  const j = await loadLevels(lang);
+  const flat = j.levels.flatMap(L => L.w.filter(e => e[2]).map(e => [e, L.id]));
+  const start = Math.min((lvl - 1) * GAME_STEP, Math.max(0, flat.length - GAME_SPAN));
+  const slice = flat.slice(start, start + GAME_SPAN);
+  return { label: slice[0] ? (lang === 'ja' ? 'JLPT ' : '') + slice[0][1] : '', items: slice.map(([e, lv]) => { const id = wordId(lang, e); return { id, v: vocab(lang, id) || toVocab(lang, e, lv), e, lv }; }) };
+}
+// Copie les mots ratés dans la progression pour pouvoir les réviser hors ligne.
+export function keepGameWords(lang, list) { for (const { e, lv } of list) if (e) ensure(lang, [e], lv); }

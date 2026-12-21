@@ -6,8 +6,9 @@ import { getCard } from './srs.js';
 import { pronOfVocab } from './exercises.js';
 import { speak } from './speech.js';
 import { esc, shuffle, pick } from './textutil.js';
-import { $, $$, cur, go, header } from './ui.js';
+import { $, $$, cur, go, header, addToReview } from './ui.js';
 import { onGame, takeSummary, R, levelInfo, titleOf, streak, todaysQuests, BADGES, ACCENTS, applyAccent } from './rewards.js';
+import { gameWords, keepGameWords } from './exam.js';
 
 const main = () => $('#main');
 let cleanup = null;
@@ -25,6 +26,28 @@ function pool(lang, min = 16) {
   return out;
 }
 const fromSRS = lang => Object.keys(store.lang(lang).srs).length;
+// Niveau de jeu par langue : on passe au suivant dès qu'une partie atteint 50 % de réussite.
+export const PASS = 0.5;
+const glvl = lang => { const r = R(); r.glvl ??= {}; return r.glvl[lang] || 1; };
+let WIN = { label: '', n: 0 }, MISS = new Map();
+const missed = q => { if (q && !MISS.has(q.id)) MISS.set(q.id, q); };
+async function levelPool(lang) {
+  const lvl = glvl(lang), base = pool(lang);
+  try {
+    const { label, items } = await gameWords(lang, lvl);
+    const seenFr = new Set(), fresh = [];
+    for (const { id, v, e, lv } of shuffle(items)) {
+      if (!v || !v.fr || /^\(anglais\)/.test(v.fr) || SCRIPT.includes(v.pos)) continue;
+      const f = shortFr(v.fr); if (seenFr.has(f)) continue; seenFr.add(f);
+      fresh.push({ id, w: v.w, fr: f, say: v.say || v.w, pr: pronOfVocab(lang, v), e, lv, isNew: !store.lang(lang).srs[id] });
+    }
+    // environ 70 % de mots du niveau, 30 % de mots déjà vus (pour garder des repères)
+    const freshIds = new Set(fresh.map(f => f.id));
+    const known = base.filter(x => !freshIds.has(x.id) && !seenFr.has(x.fr)).slice(0, Math.max(4, Math.round(fresh.length * 0.4)));
+    WIN = { label, n: fresh.length };
+    return [...fresh, ...known];
+  } catch { WIN = { label: '', n: 0 }; return base; }
+}
 
 export const GAMES = [
   ['race', '⏱️', 'Contre-la-montre', '60 secondes : un maximum de bonnes traductions.'],
@@ -36,10 +59,10 @@ export const GAMES = [
 const BOSS = { ja: ['👹', 'l\u2019Oni du mont Fuji'], zh: ['🐉', 'le Dragon de jade'], ko: ['👺', 'le Dokkaebi farceur'], ar: ['🧞', 'le Djinn du désert'] };
 
 export function viewGames() {
-  const lang = cur(), r = R(), n = fromSRS(lang);
+  const lang = cur(), r = R(), n = fromSRS(lang), lv = glvl(lang);
   main().innerHTML = `${header('Jeux', '#/explore')}
     <div class="page" data-lang="${lang}">
-      <p class="muted">${n >= 16 ? `Les jeux piochent dans les ${n} éléments que tu as déjà vus en ${META[lang].name.toLowerCase()}.` : 'Tu as encore peu de mots vus : les jeux utilisent aussi ceux des premières leçons.'} Chaque partie rapporte de l\u2019XP.</p>
+      <div class="card g-level"><div class="rw-lv">${lv}</div><div style="flex:1"><b>Niveau de jeu ${lv}</b><p class="small muted">Chaque niveau apporte de <b>nouveaux mots</b> (des listes ${({ ja: 'JLPT', zh: 'HSK', ko: 'TOPIK', ar: 'de vocabulaire essentiel' })[lang]}), mélangés à ceux que tu connais déjà. Atteins <b>50 % de réussite</b> dans une partie pour passer au niveau suivant, même sans avoir fait la leçon. Te tromper n\u2019est pas grave : les mots ratés te sont proposés à la fin.</p></div></div>
       <div class="games">${GAMES.map(([id, ico, name, desc]) => `<a class="card game" href="#/game/${id}"><span class="g-ico">${id === 'boss' ? BOSS[lang][0] : ico}</span><span><b>${name}</b><small>${desc}</small>${r.best[id + ':' + lang] ? `<small class="g-best">Record : ${r.best[id + ':' + lang]}</small>` : ''}</span></a>`).join('')}</div>
       <a class="btn ghost mt" href="#/rewards">🏅 Mes récompenses</a>
     </div>`;
@@ -50,21 +73,36 @@ function shell(lang, title, inner) {
 }
 function end(lang, id, score, xp, lines, opts = {}) {
   const { record, best } = onGame(id + ':' + lang, score, xp, opts);
+  const pct = Math.max(0, Math.min(1, opts.pct ?? 0)), lv = glvl(lang), up = pct >= PASS;
+  if (up) { R().glvl[lang] = lv + 1; store.save(); }
   const summary = takeSummary();
+  const miss = [...MISS.values()];
   shell(lang, GAMES.find(g => g[0] === id)[2], `<div class="done-hero"><div class="g-score">${score}</div><h2>${opts.title || (record ? 'Nouveau record !' : 'Partie terminée')}</h2><p class="muted">${lines}${!record && best ? ` · record ${best}` : ''}</p></div>
+    <div class="card g-pass"><div class="row between"><b>Réussite : ${Math.round(pct * 100)} %</b><span class="muted small">il faut 50 %</span></div>
+      <div class="passbar"><span style="width:${Math.round(pct * 100)}%" class="${up ? 'ok' : ''}"></span><i style="left:${PASS * 100}%"></i></div>
+      <p class="small">${up ? `🎉 <b>Niveau ${lv + 1} débloqué !</b> La prochaine partie aura de nouveaux mots.` : `Encore un petit effort pour passer au niveau ${lv + 1}. Les mots restent les mêmes tant que tu n\u2019as pas réussi : c\u2019est fait pour !`}</p></div>
+    ${miss.length ? `<div class="card"><h3>Les mots qui t\u2019ont piégé·e</h3><div class="miss-list">${miss.slice(0, 12).map(m => `<div class="miss"><b lang="${lang}">${esc(m.w)}</b><span class="muted small">${esc(m.pr || '')}</span><span>${esc(m.fr)}</span></div>`).join('')}</div><button class="btn" id="g-keep">＋ Ajouter ces mots à mes révisions</button></div>` : ''}
     ${summary}
-    <div class="row gap wrap center"><a class="btn primary" href="#/game/${id}?r=${Date.now()}">Rejouer</a><a class="btn" href="#/games">Autres jeux</a></div>`);
+    <div class="row gap wrap center"><a class="btn primary" href="#/game/${id}?r=${Date.now()}">${up ? 'Niveau suivant' : 'Rejouer'}</a><a class="btn" href="#/games">Autres jeux</a></div>`);
+  const k = $('#g-keep');
+  if (k) k.onclick = () => { keepGameWords(lang, miss); let n = 0; miss.forEach(m => { if (addToReview(lang, m.id)) n++; }); k.disabled = true; k.textContent = n ? `✓ ${n} mot(s) ajouté(s)` : '✓ Déjà dans tes révisions'; store.save(); };
 }
 function notEnough(lang) {
   shell(lang, 'Jeux', '<div class="card"><p>Il faut au moins quelques mots pour jouer : fais une ou deux leçons, puis reviens !</p><a class="btn primary" href="#/course">Aller au parcours</a></div>');
 }
 const opts4 = (P, it) => shuffle([it, ...pick(P.filter(x => x.id !== it.id), 3)]);
 
-export function viewGame(id) {
-  const lang = cur();
-  const P = pool(lang);
+export async function viewGame(id) {
+  const lang = cur(), h = location.hash;
+  if (!({ race, rain, memory, bingo, boss })[id]) return go('#/games');
+  shell(lang, GAMES.find(g => g[0] === id)[2], '<p class="muted center mt">Préparation des mots…</p>');
+  const P = await levelPool(lang);
+  if (location.hash !== h) return;
   if (P.length < 8) return notEnough(lang);
-  ({ race, rain, memory, bingo, boss })[id] ? ({ race, rain, memory, bingo, boss })[id](lang, P) : go('#/games');
+  MISS = new Map();
+  ({ race, rain, memory, bingo, boss })[id](lang, P);
+  const hud = $('.g-hud');
+  if (hud) hud.insertAdjacentHTML('afterend', `<p class="g-lvtag small muted center">Niveau ${glvl(lang)}${WIN.label ? ` · mots ${esc(WIN.label)}` : ''}</p>`);
 }
 
 // ---------- Contre-la-montre ----------
@@ -76,22 +114,22 @@ function race(lang, P) {
     $('#g-q').innerHTML = `<div class="run-big native" lang="${lang}">${esc(q.w)}</div><p class="run-sub">${esc(q.pr)}</p>`;
     $('#g-o').innerHTML = opts4(P, q).map(o => `<button class="opt" data-id="${esc(o.id)}">${esc(o.fr)}</button>`).join('');
     $$('#g-o .opt').forEach(b => b.onclick = () => {
-      if (b.dataset.id === q.id) { score++; b.classList.add('right'); } else { errors++; t = Math.max(0, t - 3); b.classList.add('wrong'); $$('#g-o .opt').forEach(x => { if (x.dataset.id === q.id) x.classList.add('right'); }); }
+      if (b.dataset.id === q.id) { score++; b.classList.add('right'); } else { errors++; missed(q); t = Math.max(0, t - 3); b.classList.add('wrong'); $$('#g-o .opt').forEach(x => { if (x.dataset.id === q.id) x.classList.add('right'); }); }
       $('#g-s').textContent = '✓ ' + score;
       setTimeout(next, b.dataset.id === q.id ? 180 : 650);
     });
   };
-  timer = setInterval(() => { t--; const el = $('#g-t'); if (el) el.textContent = '⏱️ ' + t; if (t <= 0) { clearInterval(timer); cleanup = null; end(lang, 'race', score, score * 3, `${score} bonnes réponses, ${errors} erreur${errors > 1 ? 's' : ''}`); } }, 1000);
+  timer = setInterval(() => { t--; const el = $('#g-t'); if (el) el.textContent = '⏱️ ' + t; if (t <= 0) { clearInterval(timer); cleanup = null; end(lang, 'race', score, score * 3, `${score} bonnes réponses, ${errors} erreur${errors > 1 ? 's' : ''}`, { pct: (score / Math.max(1, score + errors)) * Math.min(1, score / 10) }); } }, 1000);
   cleanup = () => clearInterval(timer);
   next();
 }
 
 // ---------- Pluie de mots ----------
 function rain(lang, P) {
-  let lives = 3, score = 0, dur = 7000, raf = 0, q = null, t0 = 0, busy = false;
+  let lives = 3, score = 0, dur = Math.max(3500, 7000 - (glvl(lang) - 1) * 250), raf = 0, q = null, t0 = 0, busy = false;
   shell(lang, 'Pluie de mots', `<div class="g-hud"><span id="g-l">❤️❤️❤️</span><span id="g-s">✓ 0</span></div><div class="rain" id="rain"><div class="drop" id="drop" lang="${lang}"></div><div class="ground"></div></div><div id="g-o" class="opts two"></div>`);
   const drop = $('#drop'), area = $('#rain');
-  const lose = () => { lives--; $('#g-l').textContent = '❤️'.repeat(lives) + '🖤'.repeat(3 - lives); drop.classList.add('splash'); if (lives <= 0) { stop(); setTimeout(() => end(lang, 'rain', score, score * 3, `${score} mot${score > 1 ? 's' : ''} rattrapé${score > 1 ? 's' : ''}`), 600); return false; } return true; };
+  const lose = () => { missed(q); lives--; $('#g-l').textContent = '❤️'.repeat(lives) + '🖤'.repeat(3 - lives); drop.classList.add('splash'); if (lives <= 0) { stop(); setTimeout(() => end(lang, 'rain', score, score * 3, `${score} mot${score > 1 ? 's' : ''} rattrapé${score > 1 ? 's' : ''}`, { pct: score / 12 }), 600); return false; } return true; };
   const next = () => {
     busy = false; q = P[Math.floor(Math.random() * P.length)];
     drop.className = 'drop'; drop.textContent = q.w; drop.style.transform = 'translateY(0)';
@@ -117,7 +155,7 @@ function rain(lang, P) {
 
 // ---------- Memory ----------
 function memory(lang, P) {
-  const items = pick(P, 6);
+  const lv = glvl(lang), items = pick(P, lv >= 8 ? 8 : lv >= 4 ? 7 : 6);
   const cards = shuffle(items.flatMap(it => [{ id: it.id, t: it.w, native: true, say: it.say }, { id: it.id, t: it.fr }]));
   let open = [], found = 0, moves = 0, t0 = Date.now(), lock = false;
   shell(lang, 'Memory', `<div class="g-hud"><span id="g-m">Coups : 0</span><span>${items.length} paires</span></div><div class="memo">${cards.map((c, i) => `<button class="mcard" data-i="${i}"><span class="back">?</span><span class="face ${c.native ? 'native' : ''}" ${c.native ? `lang="${lang}"` : ''}>${esc(c.t)}</span></button>`).join('')}</div>`);
@@ -129,8 +167,8 @@ function memory(lang, P) {
     if (open.length < 2) return;
     moves++; $('#g-m').textContent = 'Coups : ' + moves;
     const [[b1, c1], [b2, c2]] = open; open = [];
-    if (c1.id === c2.id) { b1.classList.add('ok'); b2.classList.add('ok'); found++; if (found === items.length) { const secs = Math.round((Date.now() - t0) / 1000); const score = Math.max(10, 100 - (moves - items.length) * 5 - Math.floor(secs / 3)); setTimeout(() => end(lang, 'memory', score, 15 + score / 4, `${moves} coups en ${secs} s`), 700); } }
-    else { lock = true; setTimeout(() => { b1.classList.remove('up'); b2.classList.remove('up'); lock = false; }, 900); }
+    if (c1.id === c2.id) { b1.classList.add('ok'); b2.classList.add('ok'); found++; if (found === items.length) { const secs = Math.round((Date.now() - t0) / 1000); const score = Math.max(10, 100 - (moves - items.length) * 5 - Math.floor(secs / 3)); setTimeout(() => end(lang, 'memory', score, 15 + score / 4, `${moves} coups en ${secs} s`, { pct: (items.length * 1.6) / moves }), 700); } }
+    else { lock = true; missed(P.find(x => x.id === (c1.native ? c1.id : c2.id))); setTimeout(() => { b1.classList.remove('up'); b2.classList.remove('up'); lock = false; }, 900); }
   });
 }
 
@@ -146,10 +184,10 @@ function bingo(lang, P) {
   $$('.bcell').forEach(b => b.onclick = () => {
     const i = +b.dataset.i;
     if (marked.has(i)) return;
-    if (i !== order[k]) { errors++; $('#g-e').textContent = 'Erreurs : ' + errors; b.classList.add('shake'); setTimeout(() => b.classList.remove('shake'), 400); return; }
+    if (i !== order[k]) { errors++; missed(grid[order[k]]); $('#g-e').textContent = 'Erreurs : ' + errors; b.classList.add('shake'); setTimeout(() => b.classList.remove('shake'), 400); return; }
     marked.add(i); b.classList.add('on'); b.innerHTML += `<small>${esc(grid[i].fr)}</small>`;
     const win = lines.find(l => l.every(x => marked.has(x)));
-    if (win) { win.forEach(x => $(`.bcell[data-i="${x}"]`).classList.add('win')); const secs = Math.round((Date.now() - t0) / 1000); const score = Math.max(10, 100 - errors * 10 - secs); setTimeout(() => end(lang, 'bingo', score, 20 + score / 4, `Bingo en ${marked.size} mots, ${errors} erreur${errors > 1 ? 's' : ''}, ${secs} s`), 900); return; }
+    if (win) { win.forEach(x => $(`.bcell[data-i="${x}"]`).classList.add('win')); const secs = Math.round((Date.now() - t0) / 1000); const score = Math.max(10, 100 - errors * 10 - secs); setTimeout(() => end(lang, 'bingo', score, 20 + score / 4, `Bingo en ${marked.size} mots, ${errors} erreur${errors > 1 ? 's' : ''}, ${secs} s`, { pct: marked.size / (marked.size + errors) }), 900); return; }
     k++; setTimeout(say, 500);
   });
   setTimeout(say, 400);
@@ -158,7 +196,8 @@ function bingo(lang, P) {
 // ---------- Boss ----------
 function boss(lang, P) {
   const [ico, name] = BOSS[lang];
-  let hp = 100, hearts = 3, combo = 0, n = 0;
+  const maxHp = 100 + 10 * Math.min(10, glvl(lang) - 1);
+  let hp = maxHp, hearts = 3, combo = 0, n = 0;
   shell(lang, 'Boss', `<div class="boss"><div class="boss-ico" id="b-ico">${ico}</div><b>${esc(name[0].toUpperCase() + name.slice(1))}</b><div class="hpbar"><span id="b-hp" style="width:100%"></span></div></div>
     <div class="g-hud"><span id="b-h">❤️❤️❤️</span><span id="b-c"></span></div><div id="g-q" class="g-q"></div><div id="g-o" class="opts"></div>`);
   const next = () => {
@@ -172,10 +211,10 @@ function boss(lang, P) {
       if (done) return; done = true;
       const ok = b.dataset.id === q.id;
       if (ok) { combo++; const dmg = 10 + Math.min(10, (combo - 1) * 2); hp = Math.max(0, hp - dmg); b.classList.add('right'); $('#b-ico').classList.add('hit'); setTimeout(() => $('#b-ico')?.classList.remove('hit'), 350); }
-      else { combo = 0; hearts--; b.classList.add('wrong'); $$('#g-o .opt').forEach(x => { if (x.dataset.id === q.id) x.classList.add('right'); }); }
-      $('#b-hp').style.width = hp + '%'; $('#b-h').textContent = '❤️'.repeat(hearts) + '🖤'.repeat(3 - hearts); $('#b-c').textContent = combo >= 2 ? `🔥 combo ×${combo}` : '';
-      if (hp <= 0) return setTimeout(() => end(lang, 'boss', 100 + hearts * 50, 60 + hearts * 10, `Vaincu en ${n} questions, ${hearts} cœur${hearts > 1 ? 's' : ''} restant${hearts > 1 ? 's' : ''}`, { boss: true, title: `${ico} Boss vaincu !` }), 600);
-      if (hearts <= 0) return setTimeout(() => end(lang, 'boss', 100 - hp, 15, `Il restait ${hp} % de vie au boss`, { title: 'Le boss a gagné… cette fois' }), 800);
+      else { combo = 0; hearts--; missed(q); b.classList.add('wrong'); $$('#g-o .opt').forEach(x => { if (x.dataset.id === q.id) x.classList.add('right'); }); }
+      $('#b-hp').style.width = (hp / maxHp * 100) + '%'; $('#b-h').textContent = '❤️'.repeat(hearts) + '🖤'.repeat(3 - hearts); $('#b-c').textContent = combo >= 2 ? `🔥 combo ×${combo}` : '';
+      if (hp <= 0) return setTimeout(() => end(lang, 'boss', 100 + hearts * 50, 60 + hearts * 10, `Vaincu en ${n} questions, ${hearts} cœur${hearts > 1 ? 's' : ''} restant${hearts > 1 ? 's' : ''}`, { boss: true, pct: 1, title: `${ico} Boss vaincu !` }), 600);
+      if (hearts <= 0) return setTimeout(() => end(lang, 'boss', maxHp - hp, 15, `Il restait ${Math.round(hp / maxHp * 100)} % de vie au boss`, { pct: (maxHp - hp) / maxHp, title: 'Le boss a gagné… cette fois' }), 800);
       setTimeout(next, ok ? 400 : 1100);
     });
   };

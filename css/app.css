@@ -652,3 +652,15 @@ details.cult-cat > .scene-list { margin-top:.6rem; }
 .quote-card .qc-fr { margin:.3rem 0; }
 .quote-card .qc-src { align-items:center; justify-content:space-between; }
 .verse { display:block; direction:rtl; text-align:center; font-size:1.3rem; line-height:2.1; margin:.6rem 0; padding:.5rem .6rem; border-radius:12px; background:color-mix(in srgb, var(--fg) 6%, transparent); }
+
+/* Jeux : niveaux et barre de réussite */
+.g-level { display:flex; gap:.8rem; align-items:flex-start; }
+.g-level p { margin:.3rem 0 0; }
+.g-lvtag { margin:.2rem 0 .4rem; }
+.passbar { position:relative; height:12px; border-radius:8px; background:color-mix(in srgb, var(--fg) 10%, transparent); margin:.6rem 0; overflow:visible; }
+.passbar span { display:block; height:100%; border-radius:8px; background:var(--warn, #e8a33d); transition:width .6s; }
+.passbar span.ok { background:var(--ok, #2bb673); }
+.passbar i { position:absolute; top:-4px; bottom:-4px; width:2px; background:var(--fg); opacity:.6; }
+.miss-list { display:grid; gap:.4rem; margin-bottom:.7rem; }
+.miss { display:grid; grid-template-columns:auto 1fr; gap:0 .6rem; padding:.45rem .6rem; border-radius:10px; background:color-mix(in srgb, var(--fg) 5%, transparent); }
+.miss b { font-size:1.15rem; grid-row:span 2; align-self:center; }

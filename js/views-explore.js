@@ -340,25 +340,77 @@ const WHAT = {
 function allLyrics() { return Object.entries(store.state.langs).flatMap(([l, x]) => (x.user.lyrics || []).map(y => ({ y, l }))); }
 function songLyrics(songId) { return allLyrics().find(o => o.y.songId === songId); }
 function lyrSettings() { return store.state.settings.lyr || (store.state.settings.lyr = { ruby: true, rom: true, fr: true }); }
-function parseLyrics(text, frText, dropLatin, lang) {
-  const out = []; let gap = false;
+// Lignes en alphabet latin collées avec les paroles : romanisation (ignorée, l'app la recalcule),
+// traduction française (rattachée à la ligne au-dessus) ou paroles en anglais (gardées).
+const ROMA = {
+  ja: /^(?:(?:sh|ch|ts|[kgnhbpmr]y|[kgsztdnhbpmrfjvwy])?[aiueoāīūēōâîûêô]+|n(?![aiueo])|[kstpgdbmc](?=[kstpgdbcm]))+$/i,
+  ko: /^(?:(?:kk|tt|pp|ss|jj|ch|[gndrmbsjkthp])?(?:yae|wae|yeo|ae|ya|eo|ye|wa|oe|yo|wo|we|wi|yu|eu|ui|[aeiou])(?:ng|[kntlmpgbdrsjh])?)+$/i
+};
+const FR_W = new Set('je tu il elle on nous vous ils elles le la les un une des de du et est que qui pas ne mon ma mes ton ta tes son sa ses notre votre leur dans pour avec sur sous au aux ce cette ces mais ou donc comme quand si plus tout toi moi même jamais toujours encore'.split(' '));
+const EN_W = new Set('the you i me my your is are am and to of in it on for with be this that we they he she so all just love can will no oh yeah baby'.split(' '));
+function latinKind(lang, t) {
+  const low = t.toLowerCase().replace(/[’']/g, ' ');
+  const words = low.split(/[^a-zà-ÿœæāīūēōǎǐǒǔǚǖǘǜáéíóúàèìòù0-9]+/).filter(Boolean);
+  if (!words.length) return 'other';
+  if (lang === 'zh' && /[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/.test(low) && !words.some(w => FR_W.has(w))) return 'rom';
+  if (lang === 'ar' && /[ʿʾāīūḥṣḍṭẓ]|\b\w*[237]\w*\b/.test(low)) return 'rom';
+  const frW = words.filter(w => FR_W.has(w)).length, acc = /[éèêàùçœâîôû]/.test(low), fr = frW + (acc ? 2 : 0);
+  const en = words.filter(w => EN_W.has(w)).length;
+  if (ROMA[lang] && !acc && frW < words.length / 2 && en < words.length / 2 && words.filter(w => ROMA[lang].test(w)).length >= Math.max(1, words.length * 0.75)) return 'rom';
+  if (fr > en && fr >= 1) return 'fr';
+  return 'other';
+}
+const MAX_LINES = 400;
+function parseLyrics(text, frText, _unused, lang) {
+  const out = [], info = { rom: 0, frInline: 0, cut: 0, frCount: 0, mismatch: false };
   const native = { ja: /[\u3040-\u30ff\u3400-\u9fff]/, zh: /[\u3400-\u9fff]/, ko: /[\uac00-\ud7af\u1100-\u11ff]/, ar: /[\u0600-\u06ff]/ }[lang];
+  let gap = false;
   for (const raw of text.split('\n')) {
     const t = raw.trim();
     if (!t) { gap = out.length > 0; continue; }
-    if (dropLatin && native && !native.test(t)) continue;
+    if (native && !native.test(t) && t !== '—') {
+      const k = latinKind(lang, t);
+      if (k === 'rom') { info.rom++; continue; }
+      const prev = out[out.length - 1];
+      if (k === 'fr' && prev && !prev.fr && !prev.latin) { prev.fr = t; info.frInline++; continue; }
+      out.push({ t, latin: true, ...(gap ? { gap: true } : {}) }); gap = false; continue;
+    }
     out.push(gap ? { t, gap: true } : { t }); gap = false;
   }
-  const frs = (frText || '').split('\n').map(x => x.trim()).filter(Boolean);
-  out.forEach((x, i) => { if (frs[i]) x.fr = frs[i]; });
-  return out.slice(0, 150);
+  // Traduction collée à part : rangée strophe par strophe si possible, pour qu'une ligne en trop ne décale pas toute la suite.
+  if ((frText || '').trim()) {
+    const frStanzas = frText.split(/\n\s*\n/).map(b => b.split('\n').map(x => x.trim()).filter(Boolean)).filter(b => b.length);
+    const lyStanzas = [];
+    out.forEach(x => { if (x.gap || !lyStanzas.length) lyStanzas.push([]); lyStanzas[lyStanzas.length - 1].push(x); });
+    const flat = frStanzas.flat();
+    info.frCount = flat.length;
+    if (frStanzas.length > 1 && frStanzas.length === lyStanzas.length) {
+      lyStanzas.forEach((st, i) => { st.forEach((x, j) => { if (frStanzas[i][j] && !x.fr) x.fr = frStanzas[i][j]; }); if (st.length !== frStanzas[i].length) info.mismatch = true; });
+    } else {
+      out.forEach((x, i) => { if (flat[i] && !x.fr) x.fr = flat[i]; });
+      if (flat.length !== out.length) info.mismatch = true;
+    }
+  }
+  out.forEach(x => { delete x.latin; });
+  if (out.length > MAX_LINES) info.cut = out.length - MAX_LINES;
+  const res = out.slice(0, MAX_LINES);
+  res.info = info;
+  return res;
+}
+function lyricsReport(lines) {
+  const i = lines.info || {}, msg = [`${lines.length} lignes`];
+  if (i.rom) msg.push(`${i.rom} ligne(s) de romanisation ignorée(s) (l\u2019app la recalcule)`);
+  if (i.frInline) msg.push(`${i.frInline} traduction(s) rattachée(s) à leur ligne`);
+  if (i.cut) msg.push(`⚠️ ${i.cut} ligne(s) au-delà de ${MAX_LINES} non gardées`);
+  if (i.mismatch) msg.push(`⚠️ ${i.frCount} lignes de traduction pour ${lines.length} lignes de paroles : vérifie l\u2019alignement (✏️ sur une ligne pour corriger)`);
+  toast(msg.join(' · '), i.mismatch || i.cut ? 7000 : 3500);
 }
 function lyricsForm(lang, prefill = {}) {
   const ph = { ja: '例：夜空を見上げて…', zh: '例如：我还是想你…', ko: '예: 너를 기다리는 밤…', ar: 'مثال: …' }[lang] || '';
   return `<form id="lyr-f" class="form">
     <label>Paroles (une ligne par vers)<textarea name="lines" rows="9" required lang="${lang}" data-kb="${lang}" placeholder="${ph}">${esc(prefill.lines || '')}</textarea></label>
-    <details ${prefill.fr ? 'open' : ''}><summary class="small">Ajouter une traduction française (facultatif)</summary><label class="small">Même nombre de lignes, dans le même ordre<textarea name="fr" rows="6">${esc(prefill.fr || '')}</textarea></label></details>
-    <label class="check small"><input type="checkbox" name="drop"> Retirer les lignes sans écriture ${META[lang] ? META[lang].name.toLowerCase() : ''} (si tu as collé la romanisation ou une traduction avec)</label>
+    <p class="muted small">Tu peux coller les paroles telles quelles, même avec la romanisation ou la traduction sous chaque ligne : la romanisation est ignorée (l\u2019app la recalcule), la traduction française est rattachée à sa ligne, les vers en anglais sont gardés.</p>
+    <details ${prefill.fr ? 'open' : ''}><summary class="small">Ou coller la traduction française à part (facultatif)</summary><label class="small">Une ligne par vers ; garde les lignes vides entre les couplets, l\u2019app aligne couplet par couplet<textarea name="fr" rows="6">${esc(prefill.fr || '')}</textarea></label></details>
     <button class="btn primary big">${prefill.lines ? 'Enregistrer' : 'Décortiquer les paroles'}</button>
   </form>`;
 }
@@ -427,8 +479,9 @@ export function viewSong(id) {
     const fd = Object.fromEntries(new FormData(f));
     const lines = parseLyrics(fd.lines, fd.fr, !!fd.drop, s.lang);
     if (!lines.length) return toast('Aucune ligne à analyser');
-    store.lang(s.lang).user.lyrics.push({ id: 'ly_' + uid(), lang: s.lang, songId: s.id, title: s.title, artist: s.artist, at: Date.now(), lines });
+    store.lang(s.lang).user.lyrics.push({ id: 'ly_' + uid(), lang: s.lang, songId: s.id, title: s.title, artist: s.artist, at: Date.now(), lines: [...lines] });
     store.saveNow();
+    lyricsReport(lines);
     viewSong(id);
   };
 }
@@ -477,9 +530,10 @@ export function viewLyricsNew() {
     if (!title) { toast('Donne un titre à la chanson'); $('#title').focus(); return; }
     const lines = parseLyrics(fd.lines, fd.fr, !!fd.drop, l);
     if (!lines.length) return toast('Aucune ligne à analyser');
-    const item = { id: 'ly_' + uid(), lang: l, title, artist: $('#artist').value.trim(), at: Date.now(), lines };
+    const item = { id: 'ly_' + uid(), lang: l, title, artist: $('#artist').value.trim(), at: Date.now(), lines: [...lines] };
     store.lang(l).user.lyrics.push(item);
     store.saveNow();
+    lyricsReport(lines);
     go('#/lyrics/' + item.id);
   };
 }
@@ -503,8 +557,9 @@ function lyTokHTML(lang, t) {
   else if (lang === 'zh' && t.rom) inner = `<ruby>${esc(t.s)}<rt>${esc(t.rom)}</rt></ruby>`;
   return `<span class="tok ${id ? 'has' : ''}" data-tok="${esc(t.s)}" data-id="${esc(id || '')}" data-rom="${esc(t.rom || '')}" data-kana="${esc(t.h || '')}" data-base="${esc(t.base || '')}">${inner}</span>`;
 }
+const LAT_END = /[A-Za-z0-9À-ÿ'’!?,.]$/, LAT_START = /^[A-Za-z0-9À-ÿ]/;
 function lyLineHTML(lang, toks) {
-  return `<span class="sent ${lang === 'ar' ? 'rtl' : ''}" lang="${lang}">${toks.map((t, i) => ((lang === 'ko' && i && !t.j) || (lang === 'ar' && i) ? ' ' : '') + lyTokHTML(lang, t)).join('')}</span>`;
+  return `<span class="sent ${lang === 'ar' ? 'rtl' : ''}" lang="${lang}">${toks.map((t, i) => ((lang === 'ko' && i && !t.j) || (lang === 'ar' && i) || ((lang === 'ja' || lang === 'zh') && i && LAT_START.test(t.s) && LAT_END.test(toks[i - 1].s)) ? ' ' : '') + lyTokHTML(lang, t)).join('')}</span>`;
 }
 // Mots de la chanson : un par forme de dictionnaire (en coréen, sans les particules collées).
 function songWords(lang, ana) {
@@ -559,8 +614,9 @@ function lyricsPage(y, lang, song) {
   $('#edit').onclick = () => sheet(`<h3>Modifier les paroles</h3>${lyricsForm(lang, { lines: y.lines.map(x => (x.gap ? '\n' : '') + x.t).join('\n'), fr: y.lines.map(x => x.fr || '—').join('\n') })}`, {
     onMount: s => { s.querySelector('#lyr-f').onsubmit = e => {
       e.preventDefault(); const fd = Object.fromEntries(new FormData(e.target));
-      const lines = parseLyrics(fd.lines, fd.fr, !!fd.drop, lang).map(x => ({ ...x, fr: x.fr === '—' ? '' : x.fr }));
+      const parsed = parseLyrics(fd.lines, fd.fr, !!fd.drop, lang), lines = parsed.map(x => ({ ...x, fr: x.fr === '—' ? '' : x.fr }));
       if (!lines.length) return toast('Aucune ligne');
+      lyricsReport(Object.assign([...lines], { info: { ...parsed.info, mismatch: false } }));
       lines.forEach(x => { const old = y.lines.find(o => o.t === x.t); if (old && old.note) x.note = old.note; });
       y.lines = lines; y.ana = null; store.saveNow(); closeSheet(); rerender();
     }; }
