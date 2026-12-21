@@ -1,5 +1,5 @@
 // Généré par tools/build-sw.mjs — ne pas modifier à la main.
-const VERSION = 'mosaique-6086fd3b44';
+const VERSION = 'mosaique-8fa3bf0b57';
 const DICT = 'mosaique-dict-v1';
 const FILES = [
  "./",

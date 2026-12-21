@@ -56,7 +56,7 @@ export function viewScenes() {
 
 function quoteCard(lang, q, title) {
   return `<div class="card quote-card"><div class="qc-h">${title}</div><div class="qc-t" lang="${lang}"${lang === 'ar' ? ' dir="rtl"' : ''}>${esc(q.t)}</div><div class="qc-r">${esc(q.r)}</div><div class="qc-fr">« ${esc(q.fr)} »</div>
-    <div class="row gap wrap qc-src"><span class="muted small">— ${esc(q.who)} · <i>${esc(q.src)}</i></span><button class="play mini" data-say="${esc(q.t)}" data-lang="${lang}">▶︎</button></div></div>`;
+    <div class="row gap wrap qc-src"><span class="muted small">${q.kind === 'inspi' ? 'Dans l\u2019esprit de' : '—'} <i>${esc(q.src)}</i>${q.who && q.who !== q.src ? ` · ${esc(q.who)}` : ''}${q.by === 'toi' ? ' · ✍️ ajoutée par toi' : ''}</span><button class="play mini" data-say="${esc(q.t)}" data-lang="${lang}">▶︎</button></div></div>`;
 }
 // Une réplique différente chaque jour.
 function quoteOfDay(lang) {
@@ -65,7 +65,9 @@ function quoteOfDay(lang) {
   const d = new Date(); let h = 0;
   for (const ch of `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}-${lang}`) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const q = list[h % list.length];
-  return quoteCard(lang, q, q.kind === 'expr' ? '🗣️ Expression du jour' : '💬 Réplique du jour');
+  const title = x => x.kind === 'expr' ? '🗣️ Expression' : x.kind === 'inspi' ? '🌸 Dans l\u2019esprit de la série' : '💬 Réplique culte';
+  return quoteCard(lang, q, q.kind === 'expr' ? '🗣️ Expression du jour' : q.kind === 'inspi' ? '🌸 Phrase du jour' : '💬 Réplique du jour')
+    + (list.length > 1 ? `<details class="cult-cat all-quotes"><summary><span>Toutes les répliques</span><span class="muted">${list.length}</span></summary>${list.map(x => quoteCard(lang, x, title(x))).join('')}</details>` : '');
 }
 
 export function viewScene(id, tab = 'read') {
@@ -88,7 +90,7 @@ export function viewScene(id, tab = 'read') {
         <div class="bubble"><div class="b-main">${sentenceHTML(lang, l.t)}</div><div class="b-r">${esc(pron(lang, l.t))}</div><div class="b-t">${esc(l.fr)}</div>
         <div class="b-audio"><button class="play mini" data-say="${esc(surface(lang, l.t))}" data-lang="${lang}">▶︎</button><button class="play mini slow" data-say-slow="${esc(surface(lang, l.t))}" data-lang="${lang}">🐢</button><button class="mini-btn reveal" data-i="${i}">FR</button></div></div></div>`).join('')}</div>
       <p class="muted small">Touche chaque mot pour sa définition, sa catégorie grammaticale et sa prononciation.</p>
-      ${(QUOTES[lang] || []).filter(q => q.scene === s.id).map(q => quoteCard(lang, q, q.kind === 'expr' ? '🗣️ Expression à retenir' : '💬 Réplique culte')).join('')}
+      ${(QUOTES[lang] || []).filter(q => q.scene === s.id).map(q => quoteCard(lang, q, q.kind === 'expr' ? '🗣️ Expression à retenir' : q.kind === 'inspi' ? '🌸 Dans l\u2019esprit de la série' : '💬 Réplique culte')).join('')}
       <div class="card"><h3>Compréhension</h3>${s.questions.map((q, qi) => `<div class="q" data-q="${qi}"><p><b>${esc(q.q)}</b></p><div class="opts small">${q.opts.map((o, oi) => `<button class="opt" data-o="${oi}">${esc(o)}</button>`).join('')}</div></div>`).join('')}</div>`;
   } else if (tab === 'vocab') {
     body = `<div class="vgrid">${ids.map(i => vocabCard(lang, i)).join('')}</div><button class="btn" id="add-all">＋ Ajouter tout le vocabulaire à mes révisions</button>`;
