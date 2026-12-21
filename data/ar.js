@@ -429,11 +429,11 @@ const culture = [
     quiz: [{ q: 'Quel écrivain arabe a reçu le prix Nobel en 1988 ?', opts: ['Naguib Mahfouz', 'Khalil Gibran', 'Mahmoud Darwich'], a: 0 }, { q: 'La fuṣḥā est…', opts: ['Un dialecte égyptien', 'L\u2019arabe standard', 'Une forme de poésie'], a: 1 }]
   },
   {
-    id: 'ar-c5', cat: 'Prophètes', title: 'Histoire des prophètes : méthode', icon: '📖',
+    id: 'ar-c5', cat: 'Prophètes', title: 'Histoire des prophètes : sources', icon: '📖',
     body: [
-      '<b>Comment lire ce module.</b> Chaque fiche distingue clairement : <span class="tag rel">Selon le Coran et la tradition islamique</span> (ce que disent les textes religieux, respectés comme tels) et <span class="tag hist">Ce qu\u2019établissent les historiens</span> (ce qui est documenté par des sources indépendantes : archéologie, textes contemporains). L\u2019absence de preuve historique n\u2019est pas une réfutation de la foi ; ce sont deux registres différents.',
+      '<b>Comment lire ce module.</b> Ces fiches s\u2019appuient uniquement sur <span class="tag rel">le Coran</span> et sur la <span class="tag rel">Sunna authentique</span>. Chaque affirmation renvoie à sa source (sourate:verset). Quand un détail ne se trouve pas dans ces sources, il n\u2019est pas mentionné.',
       'Le Coran nomme <b>25 prophètes</b>, dont beaucoup sont aussi des figures de la Bible : Ādam (Adam), Nūḥ (Noé), Ibrāhīm (Abraham), Mūsā (Moïse), Dāwūd (David), ʿĪsā (Jésus)… On distingue le <b>nabī</b> (نَبِيّ, prophète) du <b>rasūl</b> (رَسُول, messager porteur d\u2019un message ou d\u2019une loi).',
-      '<b>Références</b> : le Coran (traductions de D. Masson ou M. Hamidullah) ; la <i>Sîra</i> d\u2019Ibn Hichâm (IXe s.) ; pour l\u2019approche historique, <i>Le Coran des historiens</i> (dir. M. A. Amir-Moezzi et G. Dye, 2019) et l\u2019<i>Encyclopaedia of Islam</i>.'
+      '<b>Références</b> : le Coran (traduction française de M. Hamidullah) ; pour les hadiths, <i>Ṣaḥīḥ al-Bukhārī</i> et <i>Ṣaḥīḥ Muslim</i>, les deux recueils considérés comme les plus authentiques.'
     ],
     reading: [{ t: 'هُوَ نَبِيٌّ:nabiyyun:nabiyy .', fr: 'C\u2019est un prophète.' }],
     vocab: ['nabiyy', 'rasul', 'quran', 'tarikh'],
@@ -442,34 +442,30 @@ const culture = [
   {
     id: 'ar-c6', cat: 'Prophètes', title: 'Ibrāhīm (Abraham)', icon: '⭐',
     body: [
-      '<span class="tag rel">Selon le Coran et la tradition islamique</span> Ibrāhīm (إِبْرَاهِيم) rejette les idoles de son peuple et proclame le Dieu unique ; il est appelé « l\u2019ami de Dieu » (<i>khalīl Allāh</i>). Le Coran rapporte qu\u2019il éleva les fondations de la Kaaba avec son fils Ismāʿīl (sourate 2, verset 127). La sourate 14 porte son nom. Le récit du sacrifice est commémoré par l\u2019Aïd al-Adha.',
-      '<span class="tag hist">Ce qu\u2019établissent les historiens</span> Aucune source extérieure aux textes religieux (inscription, document contemporain) n\u2019atteste l\u2019existence d\u2019Abraham, et il est impossible de le dater. Les historiens l\u2019étudient comme une figure fondatrice partagée par le judaïsme, le christianisme et l\u2019islam, dont les récits se sont transmis et transformés.'
+      '<span class="tag rel">Selon le Coran</span> Ibrāhīm (إِبْرَاهِيم) rejette les idoles de son peuple et proclame le Dieu unique ; il est appelé « l\u2019ami de Dieu » (<i>khalīl Allāh</i>). Le Coran rapporte qu\u2019il éleva les fondations de la Kaaba avec son fils Ismāʿīl (sourate 2, verset 127). La sourate 14 porte son nom. Le récit du sacrifice est commémoré par l\u2019Aïd al-Adha.'
     ],
     reading: [], vocab: ['nabiyy'], quiz: [{ q: 'Quelle sourate porte le nom d\u2019Ibrāhīm ?', opts: ['Sourate 12', 'Sourate 14', 'Sourate 19'], a: 1 }]
   },
   {
     id: 'ar-c7', cat: 'Prophètes', title: 'Yūsuf (Joseph) et Mūsā (Moïse)', icon: '⭐',
     body: [
-      '<span class="tag rel">Selon le Coran</span> La sourate 12, entièrement consacrée à <b>Yūsuf</b>, se présente comme « le plus beau des récits » (12:3) : la jalousie de ses frères, le puits, l\u2019Égypte, les rêves interprétés, le pardon final. <b>Mūsā</b> est le prophète le plus souvent nommé dans le Coran ; son histoire (Pharaon, la sortie d\u2019Égypte, la révélation) y revient dans de nombreuses sourates.',
-      '<span class="tag hist">Ce qu\u2019établissent les historiens</span> Aucun document égyptien connu ne mentionne Joseph ou Moïse, et l\u2019archéologie n\u2019a pas trouvé de trace d\u2019un exode massif d\u2019Égypte. La datation et l\u2019historicité de ces récits sont débattues ; beaucoup d\u2019historiens y voient des traditions élaborées sur une longue période.'
+      '<span class="tag rel">Selon le Coran</span> La sourate 12, entièrement consacrée à <b>Yūsuf</b>, se présente comme « le plus beau des récits » (12:3) : la jalousie de ses frères, le puits, l\u2019Égypte, les rêves interprétés, le pardon final. <b>Mūsā</b> est le prophète le plus souvent nommé dans le Coran ; son histoire (Pharaon, la sortie d\u2019Égypte, la révélation) y revient dans de nombreuses sourates.'
     ],
     reading: [], vocab: ['nabiyy', 'quran'], quiz: [{ q: 'Quelle sourate raconte l\u2019histoire de Yūsuf ?', opts: ['Sourate 12', 'Sourate 2', 'Sourate 36'], a: 0 }]
   },
   {
     id: 'ar-c8', cat: 'Prophètes', title: 'ʿĪsā (Jésus)', icon: '⭐',
     body: [
-      '<span class="tag rel">Selon le Coran et la tradition islamique</span> ʿĪsā, fils de Maryam (Marie), est un prophète et messager, appelé <i>al-Masīḥ</i> (le Messie). La sourate 19 porte le nom de Maryam et raconte sa naissance miraculeuse. Le Coran affirme qu\u2019il n\u2019a pas été tué ni crucifié (4:157) et rejette l\u2019idée qu\u2019il soit fils de Dieu — une différence majeure avec le christianisme.',
-      '<span class="tag hist">Ce qu\u2019établissent les historiens</span> La très grande majorité des historiens considère que Jésus de Nazareth a réellement existé (Ier siècle, Galilée) et qu\u2019il a été crucifié sous Ponce Pilate, en s\u2019appuyant notamment sur les évangiles et sur des auteurs non chrétiens comme Flavius Josèphe et Tacite. Ces conclusions historiques diffèrent du récit coranique sur la crucifixion.'
+      '<span class="tag rel">Selon le Coran</span> ʿĪsā, fils de Maryam (Marie), est un prophète et messager, appelé <i>al-Masīḥ</i> (le Messie). La sourate 19 porte le nom de Maryam et raconte sa naissance miraculeuse. Le Coran affirme qu\u2019il n\u2019a pas été tué ni crucifié (4:157) et rejette l\u2019idée qu\u2019il soit fils de Dieu (112:1-4 ; 19:35).'
     ],
     reading: [], vocab: ['nabiyy', 'rasul'], quiz: [{ q: 'Quelle sourate porte le nom de Maryam ?', opts: ['Sourate 19', 'Sourate 4', 'Sourate 12'], a: 0 }]
   },
   {
     id: 'ar-c9', cat: 'Prophètes', title: 'Muḥammad', icon: '⭐',
     body: [
-      '<span class="tag rel">Selon la tradition islamique</span> Muḥammad (مُحَمَّد) naît à La Mecque vers 570, reçoit la première révélation vers 610 dans la grotte de Ḥirāʾ, émigre à Médine en <b>622</b> (l\u2019Hégire, début du calendrier musulman) et meurt à Médine en <b>632</b>. Il est considéré comme le « sceau des prophètes », le dernier.',
-      '<span class="tag hist">Ce qu\u2019établissent les historiens</span> L\u2019existence historique de Muḥammad est largement admise. Quelques sources non musulmanes du VIIe siècle mentionnent un prophète chez les Arabes. Mais les biographies détaillées (la <i>Sîra</i> d\u2019Ibn Isḥāq, connue par la version d\u2019Ibn Hichâm) ont été rédigées plus d\u2019un siècle après sa mort : les historiens discutent donc la fiabilité de nombreux détails, tout en retenant le cadre général (La Mecque, Médine, 622, 632).'
+      '<span class="tag rel">Selon le Coran et la Sunna</span> Muḥammad (مُحَمَّد) naît à La Mecque vers 570, reçoit la première révélation vers 610 dans la grotte de Ḥirāʾ, émigre à Médine en <b>622</b> (l\u2019Hégire, début du calendrier musulman) et meurt à Médine en <b>632</b>. Le Coran l\u2019appelle le « sceau des prophètes » (<i>khātam an-nabiyyīn</i>, 33:40) : le dernier.'
     ],
-    reading: [], vocab: ['rasul', 'nabiyy', 'tarikh'], quiz: [{ q: 'En quelle année a lieu l\u2019Hégire ?', opts: ['570', '622', '632'], a: 1 }, { q: 'La Sîra d\u2019Ibn Isḥāq a été écrite…', opts: ['Du vivant du Prophète', 'Plus d\u2019un siècle après sa mort', 'Au XXe siècle'], a: 1 }]
+    reading: [], vocab: ['rasul', 'nabiyy', 'tarikh'], quiz: [{ q: 'En quelle année a lieu l\u2019Hégire ?', opts: ['570', '622', '632'], a: 1 }, { q: 'Quel verset l\u2019appelle « sceau des prophètes » ?', opts: ['2:255', '33:40', '112:1'], a: 1 }]
   }
 ];
 

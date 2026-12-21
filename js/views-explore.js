@@ -269,10 +269,25 @@ export function viewCultureList() {
   const lang = cur(), L = store.lang(lang);
   const arts = DATA[lang].culture;
   const cats = [...new Set(arts.map(a => a.cat))];
+  const tip = dailyTip(lang, arts);
+  const card = a => `<a class="scene-card" href="#/culture/${a.id}"><div class="sc-ico">${a.icon}</div><b>${esc(a.title)}</b>${L.culture[a.id]?.done ? `<span class="chip ok">✓ quiz ${pct(L.culture[a.id].best)}</span>` : ''}</a>`;
   main().innerHTML = `${header('Culture & History', '#/explore')}
     <div class="page" data-lang="${lang}">
-      ${cats.map(c => `<h3 class="sec">${esc(c)}</h3><div class="scene-list">${arts.filter(a => a.cat === c).map(a => `<a class="scene-card" href="#/culture/${a.id}"><div class="sc-ico">${a.icon}</div><b>${esc(a.title)}</b>${L.culture[a.id]?.done ? `<span class="chip ok">✓ quiz ${pct(L.culture[a.id].best)}</span>` : ''}</a>`).join('')}</div>`).join('')}
+      ${tip ? `<a class="card tip-card" href="#/culture/${tip.a.id}"><div class="tip-h">💡 Le savais-tu ?</div><p>${esc(tip.text)}</p><span class="muted">${tip.a.icon} ${esc(tip.a.title)} ›</span></a>` : ''}
+      ${cats.map((c, i) => { const list = arts.filter(a => a.cat === c); const seen = list.filter(a => L.culture[a.id]?.done).length;
+        return `<details class="cult-cat"${i === 0 ? ' open' : ''}><summary><span>${esc(c)}</span><span class="muted">${seen ? `${seen}/` : ''}${list.length} fiche${list.length > 1 ? 's' : ''}</span></summary><div class="scene-list">${list.map(card).join('')}</div></details>`; }).join('')}
     </div>`;
+}
+// Une anecdote différente chaque jour (tirée d'un paragraphe d'une fiche), pour ne pas toujours voir la même chose.
+function dailyTip(lang, arts) {
+  const pool = [];
+  for (const a of arts) if (a.cat !== 'Prophètes') a.body.forEach(p => { const t = p.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(); if (t.length > 60) pool.push({ a, text: t }); });
+  if (!pool.length) return null;
+  const d = new Date(), key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}-${lang}`;
+  let h = 0; for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const t = pool[h % pool.length];
+  const short = t.text.length > 240 ? t.text.slice(0, t.text.lastIndexOf(' ', 237)) + '…' : t.text;
+  return { a: t.a, text: short };
 }
 export function viewCulture(id) {
   const lang = id.slice(0, 2);

@@ -30,11 +30,25 @@ function build(lang, data) {
 
 export function dictWanted(lang) { return !!(store.state.settings.dicts || {})[lang]; }
 export function dictLoaded(lang) { return !!(cache[lang] && cache[lang].done); }
+// Version des fichiers : à augmenter à chaque reconstruction (le cache hors ligne garde sinon l'ancienne).
+export const DICT_V = 2;
+let F2E = null, f2eP = null;
+function loadF2E() {
+  if (!f2eP) f2eP = fetch(`vendor/dict/fr-en.json?v=${DICT_V}`).then(r => r.ok ? r.json() : {}).then(d => { F2E = d; }).catch(() => { f2eP = null; });
+  return f2eP;
+}
+// Retire du cache hors ligne les anciennes versions d'un fichier de dictionnaire.
+function purgeOld(name) {
+  if (!('caches' in window)) return;
+  caches.open('mosaique-dict-v1').then(c => c.keys().then(ks => ks.forEach(k => { const u = new URL(k.url); if (u.pathname.endsWith('/vendor/dict/' + name) && u.searchParams.get('v') !== String(DICT_V)) c.delete(k); }))).catch(() => {});
+}
 export function loadDict(lang) {
   if (cache[lang]) return cache[lang].p;
   const c = cache[lang] = {};
-  c.p = fetch(`vendor/dict/${lang}.json`).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(d => {
+  loadF2E();
+  c.p = fetch(`vendor/dict/${lang}.json?v=${DICT_V}`).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(d => {
     c.d = build(lang, d); c.done = true;
+    purgeOld(lang + '.json'); purgeOld('fr-en.json');
     const S = store.state.settings; S.dicts = S.dicts || {}; if (!S.dicts[lang]) { S.dicts[lang] = true; store.save(); }
     return c.d;
   }).catch(e => { delete cache[lang]; throw new Error('Dictionnaire indisponible : connexion nécessaire pour le premier téléchargement.'); });
@@ -121,7 +135,7 @@ function romKey(lang, e) {
 export function searchDict(lang, q, limit = 60) {
   const c = cache[lang]; if (!c || !c.done) return [];
   const { E, idx } = c.d;
-  q = q.trim(); if (!q) return [];
+  q = q.trim().replace(/[’‘`´]/g, "'"); if (!q) return [];
   const res = [], seen = new Set();
   const push = (i, score) => { if (!seen.has(i)) { seen.add(i); res.push([score, i]); } };
   const latin = /^[a-zA-Z\u00C0-\u024F' \-0-9]+$/.test(q);
@@ -151,6 +165,14 @@ export function searchDict(lang, q, limit = 60) {
       const f = normFr(fr);
       if (f === nf || f.startsWith(nf + ',') || f.startsWith(nf + ' ;')) push(i, 0.5);
       else if (re.test(f)) push(i, 1.5);
+    }
+    // mot français absent des sens : on passe par sa traduction anglaise (table tirée du dictionnaire)
+    if (res.length < 8 && F2E) {
+      const ens = (F2E[nf] || F2E[nf.replace(/^(se |s'|le |la |les |l'|un |une )/, '')] || []).filter(e => e !== 'etc' && e.split(' ').length <= 2);
+      for (const en of ens) {
+        const reX = new RegExp('(^|[^a-z])(to )?' + en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-z])');
+        for (let i = 0; i < E.length && res.length < limit; i++) { const x = E[i][4]; if (x && reX.test(x.toLowerCase().split(' ; ')[0])) push(i, 2.5); }
+      }
     }
     if (res.length < limit) {
       const ne = q.toLowerCase(), reE = new RegExp('(^|[^a-z])' + ne.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-z])');

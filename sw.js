@@ -1,10 +1,11 @@
 // Généré par tools/build-sw.mjs — ne pas modifier à la main.
-const VERSION = 'mosaique-376d6a62f6';
+const VERSION = 'mosaique-932189f34b';
 const DICT = 'mosaique-dict-v1';
 const FILES = [
  "./",
  "./css/app.css",
  "./data/ar.js",
+ "./data/culture-plus.js",
  "./data/ja.js",
  "./data/ko.js",
  "./data/levels.js",

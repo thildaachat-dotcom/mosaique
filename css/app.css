@@ -631,3 +631,15 @@ details summary { cursor: pointer; margin: 6px 0; color: var(--accent); }
 .wl-hello { font-size: 1.4rem; color: var(--accent); font-weight: 700; margin: 0; }
 .wl-in h1 { font-size: 2.2rem; margin: 6px 0; letter-spacing: -.02em; }
 .wl-sub { color: var(--muted); margin: 0; }
+
+/* Culture : catégories repliables + anecdote du jour */
+.tip-card { display:block; text-decoration:none; color:inherit; border-left:4px solid var(--accent, #e8a33d); }
+.tip-card .tip-h { font-weight:700; margin-bottom:.3rem; }
+.tip-card p { margin:.2rem 0 .5rem; line-height:1.45; }
+details.cult-cat { margin:.6rem 0; }
+details.cult-cat > summary { list-style:none; display:flex; justify-content:space-between; align-items:center; cursor:pointer; padding:.7rem .2rem; font-weight:700; font-size:1.05rem; border-bottom:1px solid color-mix(in srgb, var(--fg) 12%, transparent); }
+details.cult-cat > summary::-webkit-details-marker { display:none; }
+details.cult-cat > summary::after { content:'›'; transition:transform .2s; margin-left:.5rem; }
+details.cult-cat[open] > summary::after { transform:rotate(90deg); }
+details.cult-cat > summary .muted { margin-left:auto; font-weight:400; font-size:.85rem; }
+details.cult-cat > .scene-list { margin-top:.6rem; }

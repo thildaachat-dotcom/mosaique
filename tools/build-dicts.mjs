@@ -104,8 +104,47 @@ function pickFr(cands, enRaw, max = 3) {
   const ok = cands.filter(f => { const n = normFr(f); return E.some(e => e === n || EF.has(e + '|' + n)); });
   return (ok.length ? ok : cands).slice(0, max);
 }
+// Table anglais → français (mot à mot) tirée des entrées chinoises qui ont les deux langues.
+// Sert à donner un sens français aux entrées qui n'ont qu'un sens anglais (affiché avec « ≈ »).
+let E2F = null;
+function buildE2F() {
+  E2F = new Map();
+  if (!has('zh-fr') || !has('zh-en')) return;
+  const en = shards('zh-en'), fr = shards('zh-fr'), cnt = new Map();
+  const senses = v => (Array.isArray(v) && Array.isArray(v[0]) && Array.isArray(v[0][0]) ? v[0] : v);
+  const flat = v => senses(v).map(x => Array.isArray(x) ? x[1] : '').join(';');
+  for (const [w, f] of Object.entries(fr)) {
+    if (!en[w]) continue;
+    const E = terms(flat(en[w]), normEn).filter(x => /^[a-z' -]+$/.test(x)), F = terms(flat(f), normFr).filter(x => /^[a-zàâäçéèêëîïôöûùüÿœæ' -]+$/.test(x));
+    if (!E.length || !F.length || E.length > 4 || F.length > 4) continue;
+    for (const e of E) { let m = cnt.get(e); if (!m) cnt.set(e, m = new Map()); for (const x of F) m.set(x, (m.get(x) || 0) + 1 / F.length); }
+  }
+  // sens inverse (français → anglais) pour la recherche : fichier séparé, petit
+  const f2e = new Map();
+  for (const [e, m] of cnt) for (const [x, sc] of m) { if (sc < 1) continue; let l = f2e.get(x); if (!l) f2e.set(x, l = []); l.push([sc, e]); }
+  const F2E = {};
+  for (const [x, l] of f2e) F2E[x] = l.sort((a, b) => b[0] - a[0]).slice(0, 3).map(y => y[1]);
+  writeFileSync(join(OUT, 'fr-en.json'), JSON.stringify(F2E));
+  console.log('fr-en', Object.keys(F2E).length, 'mots français');
+  for (const [e, m] of cnt) {
+    const tot = [...m.values()].reduce((a, b) => a + b, 0);
+    const [best, sc] = [...m.entries()].sort((a, b) => b[1] - a[1])[0];
+    if (sc >= 2 && sc / tot >= 0.5 && best.split(' ').length <= 3) E2F.set(e, best);
+  }
+}
+function frFromEn(enText) {
+  if (!E2F) buildE2F();
+  const out = [];
+  // seulement le premier sens anglais, et ses deux premiers termes : c'est là que la correspondance est fiable
+  const first = String(enText || '').split(' ; ')[0];
+  for (const e of terms(first, normEn).slice(0, 2)) { const f = E2F.get(e); if (f && !out.includes(f)) out.push(f); }
+  return out.length ? '≈ ' + out.join(', ') : '';
+}
 function rankMap(list) { const m = new Map(); list.forEach((w, i) => { if (!m.has(w)) m.set(w, i); }); return m; }
 function write(lang, entries, meta) {
+  let filled = 0;
+  for (const e of entries) if (!e[3] && e[4]) { const f = frFromEn(e[4]); if (f) { e[3] = f; filled++; } }
+  console.log(lang, 'sens français déduits de l\'anglais :', filled);
   const out = { v: 1, lang, n: entries.length, src: meta, e: entries };
   const s = JSON.stringify(out);
   writeFileSync(join(OUT, lang + '.json'), s);

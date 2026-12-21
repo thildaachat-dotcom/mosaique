@@ -4,9 +4,13 @@ import zh from '../data/zh.js';
 import ar from '../data/ar.js';
 import ko from '../data/ko.js';
 import { store } from './store.js';
+import { more as CULT_MORE, extend as CULT_EXT } from '../data/culture-plus.js';
 import { kanaToRomaji, normArabic, esc, hangulRoman } from './textutil.js';
 
 export const DATA = { ja, zh, ar, ko };
+// Fiches culture supplémentaires (data/culture-plus.js) : ajoutées à la suite, paragraphes complémentaires.
+for (const [l, list] of Object.entries(CULT_MORE)) { const ids = new Set(DATA[l].culture.map(c => c.id)); DATA[l].culture.push(...list.filter(c => !ids.has(c.id))); }
+for (const [id, paras] of Object.entries(CULT_EXT)) { const c = DATA[id.slice(0, 2)].culture.find(x => x.id === id); if (c) c.body.push(...paras); }
 export const META = {
   ja: { name: 'Japonais', native: '日本語', flag: '日', readingLabel: 'Kana / rōmaji' },
   zh: { name: 'Mandarin', native: '中文', flag: '中', readingLabel: 'Pinyin' },
