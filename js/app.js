@@ -106,8 +106,14 @@ function finishSession(s, r) {
         if (rate(0) >= 0.8 && rate(1) >= 0.7) rec = 'Tu as de bonnes bases : révise rapidement les premières unités, puis concentre-toi sur la partie A1 et passe l\u2019évaluation « Débutant absolu ».';
         else if (rate(0) >= 0.8) rec = 'L\u2019écriture semble acquise : fais les leçons d\u2019écriture en mode rapide, puis attaque l\u2019unité « Premiers pas ».';
       }
-      L.placement = { at: Date.now(), score: r.acc, detail, rates: labels.map((_, i) => rate(i)), rec, est };
-      extra = `<div class="card"><h3>Ton positionnement</h3>${skillBars(detail)}<p class="mt">${labels.map((lb, i) => `${esc(lb)} : <b>${pct(rate(i))}</b>`).join(' · ')}</p><p class="mt">👉 ${esc(rec)}</p><p class="muted">Les éléments réussis ont été marqués comme « déjà vus » dans tes révisions : le parcours reprend quand même les fondamentaux, mais plus vite.</p></div>`;
+      // échelle de vocabulaire : plus haut niveau officiel réussi d'affilée (au moins 2 sur 3)
+      const lad = {};
+      s.exercises.forEach((e, i) => { if (e.ladder == null) return; const o = lad[e.ladder] || (lad[e.ladder] = { name: e.ladderName, n: 0, ok: 0 }); o.n++; if (r.results[i]?.ok) o.ok++; });
+      let vocabLevel = null;
+      for (let i = 0; lad[i]; i++) { if (lad[i].ok / lad[i].n >= 0.66) vocabLevel = lad[i].name; else break; }
+      if (Object.keys(lad).length) rec += vocabLevel ? ` Vocabulaire : tu as le niveau ${vocabLevel} (onglet Parcours › listes officielles pour continuer à partir de là).` : ' Vocabulaire : les listes officielles commencent pour toi au premier niveau.';
+      L.placement = { at: Date.now(), score: r.acc, detail, rates: labels.map((_, i) => rate(i)), rec, est, vocabLevel, ladder: Object.values(lad).map(o => [o.name, o.ok, o.n]) };
+      extra = `<div class="card"><h3>Ton niveau</h3>${vocabLevel ? `<div class="lvl-badge">🎓 ${esc(vocabLevel)}</div>` : ''}${skillBars(detail)}<p class="mt">${labels.map((lb, i) => `${esc(lb)} : <b>${pct(rate(i))}</b>`).join(' · ')}</p>${Object.keys(lad).length ? `<p class="small">Échelle de vocabulaire : ${Object.values(lad).map(o => `${esc(o.name)} <b>${o.ok}/${o.n}</b>`).join(' · ')}</p>` : ''}<p class="mt">👉 ${esc(rec)}</p><p class="muted">Les éléments réussis ont été marqués comme « déjà vus » dans tes révisions : le parcours reprend quand même les fondamentaux, mais plus vite.</p></div>`;
     }
   }
   if (s.kind === 'calexam') extra = C.onExamDone(s, r) + extra;
@@ -232,6 +238,16 @@ function prioritize(lang, items) {
 // ---------- Parcours ----------
 function viewCourse() {
   const lang = cur(), L = store.lang(lang), d = DATA[lang];
+  if (!L.placement && !L.placementSkip && !Object.values(L.lessons).some(x => x?.done)) {
+    main().innerHTML = `${header('Parcours')}
+      <div class="page" data-lang="${lang}"><div class="card gate"><div class="sc-ico big">🧭</div><h2>Avant de commencer : ton test de niveau</h2>
+        <p>Une dizaine de minutes pour savoir où tu en es en ${META[lang].name.toLowerCase()} : l\u2019app te dira par où commencer, et tu ne perdras pas de temps sur ce que tu sais déjà.</p>
+        <a class="btn primary big" href="#/placement">Faire le test</a>
+        <button class="btn ghost" id="skip-pl">Je débute complètement, je passe</button>
+        <p class="muted small">Tu pourras toujours le faire plus tard (bouton 🧭 Positionnement).</p></div></div>`;
+    $('#skip-pl').onclick = () => { L.placementSkip = Date.now(); store.save(); viewCourse(); };
+    return;
+  }
   main().innerHTML = `${header('Parcours')}
     <div class="page" data-lang="${lang}">
       <div class="row gap wrap"><a class="btn" href="#/levels">🎯 Niveaux & objectifs</a><a class="btn" href="#/placement">🧭 Positionnement</a></div>
@@ -328,15 +344,20 @@ function viewPlacement() {
   const lang = cur(), d = DATA[lang], L = store.lang(lang);
   main().innerHTML = `${header('Test de positionnement', '#/course')}
     <div class="page" data-lang="${lang}"><div class="card"><h3>🧭 ${META[lang].name}</h3>
-    <p>${d.placement.length} questions, de l\u2019écriture de base jusqu\u2019au niveau ${d.placementLevels ? d.placementLevels[d.placementLevels.length - 1] : 'A1-A2'}. Réponds sans chercher : se tromper est utile, cela permet de repérer tes lacunes.</p>
+    <p>Environ 10 minutes. D\u2019abord les bases (écriture, sons, grammaire), puis une <b>échelle de vocabulaire</b> tirée des listes officielles ${E.EXAMS[lang] && !E.EXAMS[lang].noExam ? `(${E.EXAMS[lang].name}, ${E.EXAMS[lang].order})` : ''} pour situer ton niveau même s\u2019il est avancé.</p>
+    <p class="muted">Réponds sans chercher et sans dictionnaire : si tu ne sais pas, choisis au hasard ou devine. Se tromper est utile, cela montre où commencer.</p>
     ${L.placement ? `<p class="muted">Dernier test : ${fmtDate(L.placement.at)} — ${pct(L.placement.score)}.</p>` : ''}
     <button class="btn primary big" id="start">Commencer</button></div></div>`;
-  $('#start').onclick = () => {
+  $('#start').onclick = async () => {
+    $('#start').disabled = true; $('#start').textContent = 'Préparation…';
     const exercises = d.placement.map(q => {
       const opts = q.opts.map((t, i) => ({ t, v: i, native: /[^\x00-\u024F\s]/.test(t) && !/^[A-Za-zÀ-ÿ]/.test(t) }));
       return { k: 'mcq', lang, skill: q.skill, lvl: q.lvl, noRetry: true, item: q.mark && q.mark[0] && vocab(lang, q.mark[0]) ? { id: q.mark[0], dir: 'rec' } : null, prompt: { label: q.q, audio: q.say || null }, opts, ans: q.a };
     });
-    startSession({ kind: 'placement', lang, title: 'Test de positionnement', exercises, back: '#/course' });
+    try {
+      for (const q of await E.ladderQuestions(lang)) exercises.push({ k: 'mcq', lang, skill: 'reading', ladder: q.ladder, ladderName: q.ladderName, noRetry: true, prompt: { label: `Que veut dire « ${q.w} » ?`, audio: q.say }, opts: q.opts.map((t, i) => ({ t, v: i })), ans: q.a });
+    } catch { /* hors ligne la première fois : test de base seulement */ }
+    startSession({ kind: 'placement', lang, title: 'Test de niveau', exercises, back: '#/course' });
   };
 }
 

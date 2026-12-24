@@ -210,3 +210,20 @@ export async function gameWords(lang, lvl) {
 }
 // Copie les mots ratés dans la progression pour pouvoir les réviser hors ligne.
 export function keepGameWords(lang, list) { for (const { e, lv } of list) if (e) ensure(lang, [e], lv); }
+
+// ---------- Échelle de vocabulaire pour le test de niveau ----------
+// 3 mots tirés au hasard par niveau officiel ; on estime le niveau atteint au plus haut niveau réussi (2 sur 3).
+export async function ladderQuestions(lang, per = 3) {
+  const j = await loadLevels(lang);
+  const short = fr => fr.split(/ ; |, /)[0].slice(0, 38);
+  return j.levels.flatMap((L, li) => {
+    const ok = L.w.filter(e => e[2] && e[2].length < 60);
+    const vs = ok.map(e => toVocab(lang, e, L.id));
+    return pick(vs.map((v, i) => i), per).map(i => {
+      const v = vs[i], right = short(v.fr);
+      const wrong = pick(vs.filter(x => short(x.fr) !== right), 12).map(x => short(x.fr)).filter((x, k, a) => a.indexOf(x) === k).slice(0, 3);
+      const opts = shuffle([right, ...wrong]);
+      return { ladder: li, ladderName: (lang === 'ja' ? 'JLPT ' : '') + L.id, w: v.w, say: v.say || v.w, opts, a: opts.indexOf(right) };
+    });
+  });
+}
