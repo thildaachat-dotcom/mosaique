@@ -409,24 +409,32 @@ details summary { cursor: pointer; margin: 6px 0; color: var(--accent); }
 
 /* Coupes de la bouche */
 .mouth { display: block; max-width: 100%; height: auto; margin: 0 auto; }
-.mouth path, .mouth circle { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.m-head { stroke: var(--muted); stroke-width: 2; }
-.m-cavity { stroke: var(--line, #ccc); stroke-width: 1.5; stroke-dasharray: 3 4; }
-.m-palate, .m-velum, .m-wall { stroke: var(--fg); stroke-width: 3; }
-.m-teeth { fill: var(--bg) !important; stroke: var(--fg); stroke-width: 1.5; }
-.m-lip { stroke: #d16b6b; stroke-width: 6; }
-.m-tongue { fill: rgba(222, 107, 128, .55) !important; stroke: #c2405a; stroke-width: 2; }
-.m-larynx path { stroke: var(--fg); stroke-width: 3; }
-.m-larynx .m-vib { stroke-dasharray: 2 3; stroke: var(--accent); stroke-width: 4; }
-.m-larynx .m-tight { stroke: var(--bad); stroke-width: 3; }
-.m-flow { stroke: var(--info, #3b82f6); stroke-width: 2; stroke-dasharray: 5 4; }
-.m-flow-head { fill: var(--info, #3b82f6); }
-.m-puff path { stroke: var(--info, #3b82f6); stroke-width: 2; }
-.m-contact { fill: rgba(250, 204, 21, .35) !important; stroke: #d4a00a; stroke-width: 2.5; }
-.m-label { font-size: 9px; fill: var(--muted); text-anchor: middle; }
-.mlg { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; }
-.mlg-tongue { background: rgba(222, 107, 128, .7); }
-.mlg-contact { background: rgba(250, 204, 21, .6); border: 1px solid #d4a00a; }
+.mouth path, .mouth circle { stroke-linecap: round; stroke-linejoin: round; }
+.m-skin { fill: #f1d3bd; stroke: #b8876a; stroke-width: 2; }
+.m-nose { fill: #e8bfa5; stroke: #b8876a; stroke-width: 1; }
+.m-cavity { fill: #5a2333; stroke: none; }
+.m-palate { fill: #f4ead8; stroke: #9c8a6e; stroke-width: 1.2; }
+.m-velum { fill: none; stroke: #e58a9a; stroke-width: 8; }
+.m-tooth { fill: #ffffff; stroke: #8f8f8f; stroke-width: 1.2; }
+.m-lip { fill: #d9536b; stroke: #a8233f; stroke-width: 1.2; }
+.m-tongue { fill: #ef6f86; stroke: #a8233f; stroke-width: 2; }
+.m-wall { fill: none; stroke: #b8876a; stroke-width: 2; }
+.m-fold { fill: none; stroke: #7a2a3a; stroke-width: 3.5; }
+.m-fold.m-vib { stroke: #f59e0b; }
+.m-wave { fill: none; stroke: #f59e0b; stroke-width: 2; }
+.m-tight { fill: none; stroke: #dc2626; stroke-width: 3; }
+.m-flow { fill: none; stroke: #2f80ed; stroke-width: 2.6; stroke-dasharray: 6 4; }
+.m-flow-head { fill: #2f80ed; }
+.m-puff path { fill: none; stroke: #2f80ed; stroke-width: 2.4; }
+.m-contact { fill: rgba(250, 204, 21, .35); stroke: #eab308; stroke-width: 2.5; animation: mpulse 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.m-contact-dot { fill: #eab308; }
+@keyframes mpulse { 50% { transform: scale(1.35); opacity: .6; } }
+.m-lb path { fill: none; stroke: var(--muted); stroke-width: .8; stroke-dasharray: 2 2; }
+.m-lb circle { fill: var(--fg); }
+.m-lb text { font-size: 10.5px; fill: var(--fg); font-weight: 600; }
+.mouth-big { margin: .4rem 0 .6rem; padding: .6rem; border-radius: 14px; background: color-mix(in srgb, var(--fg) 4%, transparent); }
+.mouth-txt { margin: .5rem 0 0; line-height: 1.45; }
+.mlg-tongue { background: #ef6f86 !important; }
 .mouth-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
 .mouth-cell { text-align: center; }
 .mouth-cell b { display: block; font-size: 1.4rem; }
@@ -664,3 +672,5 @@ details.cult-cat > .scene-list { margin-top:.6rem; }
 .miss-list { display:grid; gap:.4rem; margin-bottom:.7rem; }
 .miss { display:grid; grid-template-columns:auto 1fr; gap:0 .6rem; padding:.45rem .6rem; border-radius:10px; background:color-mix(in srgb, var(--fg) 5%, transparent); }
 .miss b { font-size:1.15rem; grid-row:span 2; align-self:center; }
+.mlg { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; }
+.mlg-contact { background: rgba(250, 204, 21, .6); border: 1px solid #d4a00a; }

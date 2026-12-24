@@ -5,7 +5,7 @@ import { speak, recognitionAvailable, listen } from './speech.js';
 import { esc, shuffle, similarity, normCJK, normArabic } from './textutil.js';
 import { $, $$, cur, go, toast, header, sheet, pct } from './ui.js';
 import { startSession } from './app.js';
-import { mouthSVG, MOUTH_LEGEND } from './mouth.js';
+import { mouthSVG, mouthText, MOUTH_LEGEND } from './mouth.js';
 import { micAvailable, startRecording, pitchTrack, contourSVG, sandhi, CHAO, TONE_NAME } from './pitch.js';
 import PRON from '../data/pron.js';
 
@@ -39,9 +39,10 @@ export function viewPronItem(id) {
     <div class="page" data-lang="${lang}">
       <p class="muted">${esc(s.sub)}${st ? ` · meilleur score à l\u2019oreille ${pct(st.best)}` : ''}</p>
       <div class="card"><p>${esc(s.intro)}</p>
-        ${withDiagram.length ? `<div class="mouth-row">${withDiagram.map(it => `<div class="mouth-cell">${mouthSVG(it.a, { title: it.label, size: 180 })}<b lang="${lang}">${esc(it.label)}</b></div>`).join('')}</div>${MOUTH_LEGEND}` : ''}
+        ${withDiagram.length ? `<p class="small muted">👄 Chaque son ci-dessous a son schéma : ${MOUTH_LEGEND.replace(/<\/?p[^>]*>/g, '')}</p>` : ''}
       </div>
-      ${s.items.map((it, k) => `<div class="card"><h3 lang="${lang}">${esc(it.label)}</h3><p>${esc(it.desc)}</p>
+      ${s.items.map((it, k) => `<div class="card"><h3 lang="${lang}">${esc(it.label)}</h3>
+        ${it.a ? `<div class="mouth-big">${mouthSVG(it.a, { title: it.label })}<p class="mouth-txt">👄 ${mouthText(it.a)}</p></div>` : ''}<p>${esc(it.desc)}</p>
         ${(it.ex || []).map(([w, fr]) => `<div class="pex"><span class="pex-w" lang="${lang}">${esc(w)}</span><span class="muted small">${esc(fr)}</span><span class="pex-b"><button class="play mini" data-say="${esc(w)}">▶︎</button><button class="play mini" data-say-slow="${esc(w)}">🐢</button><button class="play mini" data-rec="${esc(w)}" aria-label="M\u2019enregistrer">🎙</button></span></div>`).join('')}
       </div>`).join('')}
       ${s.tip ? `<div class="card hint"><b>Astuce</b><p>${esc(s.tip)}</p></div>` : ''}
