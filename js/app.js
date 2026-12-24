@@ -16,6 +16,7 @@ import * as G from './games.js';
 import * as RW from './rewards.js';
 import * as C from './calendar.js';
 import * as I from './intro.js';
+import { courseHTML, mountCourse, hasCourse } from './course.js';
 
 const main = () => $('#main');
 
@@ -291,6 +292,8 @@ function viewLesson(id) {
   main().innerHTML = `${header(l.title, '#/course')}
     <div class="page" data-lang="${lang}">
       <p class="muted"><span class="chip">${esc(l.unit.level)}</span> ${esc(l.unit.title)} · ${esc(l.skill)} ${st ? `· meilleur score ${pct(st.best)}` : ''}</p>
+      ${courseHTML(lang, id)}
+      ${hasCourse(id) && cards ? `<h3 class="c-fiches">🗂 Les fiches</h3>` : ''}
       ${cards}
       ${(l.vocab || []).length ? `<div class="card"><h3>Éléments de la leçon</h3><div class="vgrid">${l.vocab.map(i => vocabCard(lang, i)).join('')}</div><p class="muted small">Touche une carte pour voir la fiche complète, l\u2019écouter, l\u2019ajouter aux favoris.</p></div>` : ''}
       ${(l.sentences || []).length ? `<div class="card"><h3>Phrases modèles</h3>${l.sentences.map(s => sentRow(lang, s)).join('')}<p class="muted small">Touche chaque mot pour sa définition et sa fonction.</p></div>` : ''}
@@ -299,6 +302,7 @@ function viewLesson(id) {
   const run = intensive => startSession({ kind: 'lesson', lang, refId: id, title: l.title, exercises: lessonExercises(lang, l, { intensive }), back: '#/course' });
   $('#go-ex').onclick = () => run(false);
   $('#go-int').onclick = () => run(true);
+  mountCourse(id);
   const ta = $('#tone-all');
   if (ta) ta.onclick = () => { const seq = ['妈', '麻', '马', '骂', '吗']; let i = 0; const nx = () => { if (i < seq.length) speak(seq[i++], 'zh', { onend: () => setTimeout(nx, 350) }); }; nx(); };
 }

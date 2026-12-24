@@ -1,10 +1,15 @@
 // Généré par tools/build-sw.mjs — ne pas modifier à la main.
-const VERSION = 'mosaique-4d7531def1';
+const VERSION = 'mosaique-cf62150ae3';
 const DICT = 'mosaique-dict-v1';
 const FILES = [
  "./",
  "./css/app.css",
  "./data/ar.js",
+ "./data/course-ar.js",
+ "./data/course-en.js",
+ "./data/course-ja.js",
+ "./data/course-ko.js",
+ "./data/course-zh.js",
  "./data/culture-plus.js",
  "./data/ja.js",
  "./data/ko.js",
@@ -23,6 +28,7 @@ const FILES = [
  "./js/app.js",
  "./js/calendar.js",
  "./js/content.js",
+ "./js/course.js",
  "./js/dict.js",
  "./js/exam.js",
  "./js/exercises.js",
