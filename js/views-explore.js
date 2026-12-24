@@ -338,6 +338,12 @@ const WHAT = {
   ar: 'chaque mot relié au dictionnaire, avec la translittération des mots connus ou vocalisés'
 };
 function allLyrics() { return Object.entries(store.state.langs).flatMap(([l, x]) => (x.user.lyrics || []).map(y => ({ y, l }))); }
+function myCats(mine) {
+  const m = new Map();
+  for (const o of [...mine].sort((a, b) => (a.y.title || '').localeCompare(b.y.title || ''))) { const c = (o.y.cat || '').trim() || 'Sans catégorie'; if (!m.has(c)) m.set(c, []); m.get(c).push(o); }
+  return [...m.entries()].sort((a, b) => a[0] === 'Sans catégorie' ? 1 : b[0] === 'Sans catégorie' ? -1 : a[0].localeCompare(b[0]));
+}
+function catOptions() { return [...new Set(allLyrics().map(o => (o.y.cat || '').trim()).filter(Boolean))].sort(); }
 function songLyrics(songId) { return allLyrics().find(o => o.y.songId === songId); }
 function lyrSettings() { return store.state.settings.lyr || (store.state.settings.lyr = { ruby: true, rom: true, fr: true }); }
 // Lignes en alphabet latin collées avec les paroles : romanisation (ignorée, l'app la recalcule),
@@ -408,10 +414,10 @@ function lyricsReport(lines) {
 function lyricsForm(lang, prefill = {}) {
   const ph = { ja: '例：夜空を見上げて…', zh: '例如：我还是想你…', ko: '예: 너를 기다리는 밤…', ar: 'مثال: …' }[lang] || '';
   return `<form id="lyr-f" class="form">
-    <label>Paroles (une ligne par vers)<textarea name="lines" rows="9" required lang="${lang}" data-kb="${lang}" placeholder="${ph}">${esc(prefill.lines || '')}</textarea></label>
+    <label>Paroles (une ligne par vers)${prefill.optional ? ' <span class="muted small">— facultatif</span>' : ''}<textarea name="lines" rows="9" ${prefill.optional ? '' : 'required'} lang="${lang}" data-kb="${lang}" placeholder="${ph}">${esc(prefill.lines || '')}</textarea></label>
     <p class="muted small">Tu peux coller les paroles telles quelles, même avec la romanisation ou la traduction sous chaque ligne : la romanisation est ignorée (l\u2019app la recalcule), la traduction française est rattachée à sa ligne, les vers en anglais sont gardés.</p>
     <details ${prefill.fr ? 'open' : ''}><summary class="small">Ou coller la traduction française à part (facultatif)</summary><label class="small">Une ligne par vers ; garde les lignes vides entre les couplets, l\u2019app aligne couplet par couplet<textarea name="fr" rows="6">${esc(prefill.fr || '')}</textarea></label></details>
-    <button class="btn primary big">${prefill.lines ? 'Enregistrer' : 'Décortiquer les paroles'}</button>
+    <button class="btn primary big">${prefill.optional ? 'Ajouter la musique' : prefill.lines ? 'Enregistrer' : 'Décortiquer les paroles'}</button>
   </form>`;
 }
 
@@ -442,8 +448,11 @@ export function viewMusic() {
   main().innerHTML = `${header('Music Lab', '#/explore')}
     <div class="page" data-lang="${lang}">
       <div class="card"><h3>🎤 Comprendre vraiment tes chansons</h3><p class="small">Ouvre une chanson et colle ses paroles une fois : l\u2019app les affiche <b>en kanji avec furigana + rōmaji</b> (japonais), <b>en caractères + pinyin</b> (mandarin), <b>en hangeul + romanisation</b> (coréen), relie chaque mot au dictionnaire, garde tes traductions et crée des exercices. Tout se fait hors ligne et reste privé sur ton téléphone.</p>
-        ${mine.length ? `<div class="list">${mine.map(({ y, l }) => `<a class="li" href="#/lyrics/${y.id}"><span>🎵</span><span><b>${esc(y.title)}</b><small>${esc(y.artist || '')} · ${META[l].name} · ${y.lines.length} lignes</small></span><span class="chev">›</span></a>`).join('')}</div>` : ''}
-        <a class="btn" href="#/lyrics/new">＋ Une autre chanson</a></div>
+      </div>
+      <div class="card"><div class="row between"><h3>🎧 Mes musiques</h3><a class="btn primary small" href="#/lyrics/new">＋ Ajouter</a></div>
+        <p class="small muted">Ajoute les titres que tu veux, range-les dans tes propres catégories. Les paroles sont facultatives : tu peux les coller plus tard.</p>
+        ${mine.length ? myCats(mine).map(([c, list]) => `<details class="cult-cat" open><summary><span>${esc(c)}</span><span class="muted">${list.length}</span></summary><div class="list">${list.map(({ y, l }) => `<a class="li" href="#/lyrics/${y.id}"><span class="lang-badge l-${l}">${l.toUpperCase()}</span><span><b>${esc(y.title)}</b><small>${[y.artist, y.lines.length ? `📝 ${y.lines.length} lignes` : 'pas encore de paroles'].filter(Boolean).map(esc).join(' · ')}</small></span><span class="chev">›</span></a>`).join('')}</div></details>`).join('') : '<p class="muted small">Pas encore de musique à toi.</p>'}
+      </div>
       <h3 class="sec">Thèmes musicaux</h3>
       <p class="muted small">Des phrases <b>originales</b> qui reprennent le vocabulaire et l\u2019émotion de tes chansons.</p>
       <div class="theme-row">${themes.map(t => `<a class="theme" href="#/theme/${t.id}"><span>${t.icon}</span><b>${esc(t.title)}</b></a>`).join('')}</div>
@@ -520,20 +529,20 @@ export function viewLyricsNew() {
         <label>Langue<select id="lang">${LYR_LANGS.map(k => `<option value="${k}" ${k === lang ? 'selected' : ''}>${META[k].name}</option>`).join('')}</select></label>
         <label>Titre<input id="title" required value="${esc(q.title || '')}"></label>
         <label>Artiste<input id="artist" value="${esc(q.artist || '')}"></label>
+        <label>Catégorie (libre : un drama, un anime, un groupe, une ambiance…)<input id="cat" list="cats" placeholder="ex. OST de dramas, BLACKPINK, Openings…" value="${esc(q.cat || '')}"><datalist id="cats">${catOptions().map(c => `<option value="${esc(c)}">`).join('')}</datalist></label>
       </div>
-      <div class="card">${lyricsForm(lang)}<p class="muted small">🔒 Les paroles restent sur ton appareil et ne sont jamais publiées.</p></div>
+      <div class="card">${lyricsForm(lang, { optional: true })}<p class="muted small">🔒 Tes musiques et leurs paroles restent sur ton appareil et ne sont jamais publiées.</p></div>
     </div>`;
   $('#lyr-f').onsubmit = e => {
     e.preventDefault();
     const fd = Object.fromEntries(new FormData(e.target));
     const l = $('#lang').value, title = $('#title').value.trim();
     if (!title) { toast('Donne un titre à la chanson'); $('#title').focus(); return; }
-    const lines = parseLyrics(fd.lines, fd.fr, !!fd.drop, l);
-    if (!lines.length) return toast('Aucune ligne à analyser');
-    const item = { id: 'ly_' + uid(), lang: l, title, artist: $('#artist').value.trim(), at: Date.now(), lines: [...lines] };
+    const lines = parseLyrics(fd.lines || '', fd.fr, !!fd.drop, l);
+    const item = { id: 'ly_' + uid(), lang: l, title, artist: $('#artist').value.trim(), cat: $('#cat').value.trim(), at: Date.now(), lines: [...lines] };
     store.lang(l).user.lyrics.push(item);
     store.saveNow();
-    lyricsReport(lines);
+    if (lines.length) lyricsReport(lines); else toast('Musique ajoutée ✓ Tu pourras coller les paroles quand tu veux.');
     go('#/lyrics/' + item.id);
   };
 }
@@ -546,7 +555,38 @@ export function viewLyrics(id) {
   const { y, l } = findLyrics(id);
   if (!y) return go('#/music');
   if (y.songId && songs.find(s => s.id === y.songId)) return go('#/song/' + y.songId);
+  if (!y.lines.length) return emptySongPage(y, l);
   lyricsPage(y, l, null);
+}
+function songInfoForm(y, l) {
+  return `<form id="info-f" class="form"><label>Titre<input name="title" required value="${esc(y.title)}"></label><label>Artiste<input name="artist" value="${esc(y.artist || '')}"></label>
+    <label>Catégorie<input name="cat" list="cats2" value="${esc(y.cat || '')}"><datalist id="cats2">${catOptions().map(c => `<option value="${esc(c)}">`).join('')}</datalist></label>
+    <label>Langue<select name="lang">${LYR_LANGS.map(k => `<option value="${k}" ${k === l ? 'selected' : ''}>${META[k].name}</option>`).join('')}</select></label>
+    <button class="btn primary">Enregistrer</button></form>`;
+}
+function editSongInfo(y, l, after) {
+  sheet(`<h3>Infos de la musique</h3>${songInfoForm(y, l)}`, { onMount: sh => { sh.querySelector('#info-f').onsubmit = e => {
+    e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
+    y.title = f.title.trim() || y.title; y.artist = f.artist.trim(); y.cat = f.cat.trim();
+    if (f.lang !== l) { const a = store.lang(l).user.lyrics; a.splice(a.indexOf(y), 1); y.lang = f.lang; y.ana = null; store.lang(f.lang).user.lyrics.push(y); }
+    store.saveNow(); closeSheet(); after();
+  }; } });
+}
+function emptySongPage(y, l) {
+  main().innerHTML = `${header(y.title, '#/music')}
+    <div class="page" data-lang="${l}">
+      <div class="card"><span class="chip">${META[l].name}</span>${y.cat ? ` <span class="chip">${esc(y.cat)}</span>` : ''}<h2 class="song-t">${esc(y.title)}</h2><p class="muted">${esc(y.artist || '')}</p>
+        <div class="row gap wrap mt"><button class="btn ghost" id="info">✏️ Infos</button><button class="btn ghost" id="del">🗑 Supprimer</button></div></div>
+      <div class="card"><h3>Coller les paroles</h3>${lyricsForm(l)}<p class="muted small">🔒 Elles restent sur ton appareil.</p></div>
+    </div>`;
+  $('#info').onclick = () => editSongInfo(y, l, () => viewLyrics(y.id));
+  $('#del').onclick = async () => { if (await confirmBox('Supprimer cette musique de ton appareil ?', 'Supprimer')) { const a = store.lang(l).user.lyrics; a.splice(a.indexOf(y), 1); store.saveNow(); go('#/music'); } };
+  $('#lyr-f').onsubmit = e => {
+    e.preventDefault(); const fd = Object.fromEntries(new FormData(e.target));
+    const lines = parseLyrics(fd.lines, fd.fr, false, l);
+    if (!lines.length) return toast('Aucune ligne à analyser');
+    y.lines = [...lines]; y.ana = null; store.saveNow(); lyricsReport(lines); lyricsPage(y, l, null);
+  };
 }
 
 function lyTokHTML(lang, t) {
@@ -599,7 +639,7 @@ function lyricsPage(y, lang, song) {
   main().innerHTML = `${header(song ? (song.artist || song.title) : y.title, back)}
     <div class="page" data-lang="${lang}">
       <div class="card"><span class="chip">${META[lang].name}</span><h2 class="song-t">${esc(y.title)}</h2><p class="muted">${esc(y.artist || '')}</p>${song && song.note ? `<p class="small">${esc(song.note)}</p>` : ''}
-        <div class="row gap wrap mt"><button class="btn primary" id="train">🎯 S\u2019entraîner</button>${hasKey() ? '<button class="btn" id="ai-all">✨ Traduire & expliquer (IA)</button>' : ''}<button class="btn ghost" id="edit">✏️ Modifier</button><button class="btn ghost" id="del">🗑</button></div></div>
+        <div class="row gap wrap mt"><button class="btn primary" id="train">🎯 S\u2019entraîner</button>${hasKey() ? '<button class="btn" id="ai-all">✨ Traduire & expliquer (IA)</button>' : ''}<button class="btn ghost" id="edit">✏️ Paroles</button>${song ? '' : '<button class="btn ghost" id="info">ℹ️ Infos</button>'}<button class="btn ghost" id="del">🗑</button></div>${!song && y.cat ? `<p class="small muted">📁 ${esc(y.cat)}</p>` : ''}</div>
       <div class="lyr-tools">${toggles.map(([k, lb]) => `<button class="chip-btn ${set[k] ? 'on' : ''}" data-tg="${k}">${esc(lb)}</button>`).join('')}</div>
       <div id="lyr-body" class="lyr ${set.ruby ? '' : 'no-ruby'} ${set.rom ? '' : 'no-rom'} ${set.fr ? '' : 'no-fr'}"><p class="muted center" id="lyr-status">Analyse des paroles…</p></div>
       ${!hasKey() ? `<p class="muted small">Traduction : écris la tienne ligne par ligne avec ✏️, ou ajoute une clé API (Réglages) pour une traduction et des explications de grammaire automatiques. Les lectures et la romanisation, elles, sont calculées hors ligne, sans clé.</p>` : ''}
@@ -610,6 +650,7 @@ function lyricsPage(y, lang, song) {
   const body = $('#lyr-body');
   $$('[data-tg]').forEach(b => b.onclick = () => { const k = b.dataset.tg; set[k] = !set[k]; b.classList.toggle('on', set[k]); body.classList.toggle('no-' + k, !set[k]); store.save(); });
   const rerender = () => (song ? viewSong(song.id) : lyricsPage(y, lang, null));
+  if ($('#info')) $('#info').onclick = () => editSongInfo(y, lang, () => viewLyrics(y.id));
   $('#del').onclick = async () => { if (await confirmBox('Supprimer ces paroles de ton appareil ?', 'Supprimer')) { const arr = store.lang(lang).user.lyrics; arr.splice(arr.indexOf(y), 1); store.saveNow(); song ? viewSong(song.id) : go('#/music'); } };
   $('#edit').onclick = () => sheet(`<h3>Modifier les paroles</h3>${lyricsForm(lang, { lines: y.lines.map(x => (x.gap ? '\n' : '') + x.t).join('\n'), fr: y.lines.map(x => x.fr || '—').join('\n') })}`, {
     onMount: s => { s.querySelector('#lyr-f').onsubmit = e => {
