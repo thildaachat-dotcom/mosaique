@@ -39,7 +39,8 @@ const HELLO = {
   ja: ['おはよう', 'こんにちは', 'こんばんは'],
   zh: ['早上好', '你好', '晚上好'],
   ko: ['좋은 아침이에요', '안녕하세요', '좋은 저녁이에요'],
-  ar: ['صباح الخير', 'مرحبًا', 'مساء الخير']
+  ar: ['صباح الخير', 'مرحبًا', 'مساء الخير'],
+  en: ['Good morning', 'Hello', 'Good evening']
 };
 const HELLO_FR = ['Bonjour', 'Bonjour', 'Bonsoir'];
 export function greetHTML(lang) {
@@ -71,7 +72,8 @@ const BDAY = {
   ja: { t: n => `お誕生日おめでとう、${n}さん！`, r: 'otanjōbi omedetō', w: '素敵な一年になりますように。', wfr: 'Que cette année soit merveilleuse.' },
   zh: { t: n => `生日快乐，${n}！`, r: 'shēngrì kuàilè', w: '祝你天天开心！', wfr: 'Je te souhaite d\u2019être heureux·se chaque jour !' },
   ko: { t: n => `${n}님, 생일 축하해요!`, r: 'saengil chukahaeyo', w: '행복한 하루 보내세요!', wfr: 'Passe une journée heureuse !' },
-  ar: { t: n => `عيد ميلاد سعيد يا ${n}!`, r: 'ʿīd mīlād saʿīd', w: 'كل عام وأنتم بخير', wfr: 'Que chaque année vous trouve en bonne santé (vœu traditionnel).' }
+  ar: { t: n => `عيد ميلاد سعيد يا ${n}!`, r: 'ʿīd mīlād saʿīd', w: 'كل عام وأنتم بخير', wfr: 'Que chaque année vous trouve en bonne santé (vœu traditionnel).' },
+  en: { t: n => `Happy birthday, ${n}!`, r: 'happy birthday', w: 'Have a wonderful day!', wfr: 'Passe une merveilleuse journée !' }
 };
 export function isBirthday(d = new Date()) {
   const b = profile().birth;

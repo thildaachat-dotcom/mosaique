@@ -41,10 +41,17 @@ export const OBJECTIVES = {
   }
 };
 
+OBJECTIVES.en = {
+  'B1': [...COMMON.B1, 'Choisir entre prétérit et present perfect, parler du futur', 'Conditionnels 0, 1, 2 ; modaux de conseil et d\u2019obligation', 'Phrasal verbs et connecteurs les plus fréquents', 'Comprendre un e-mail et une annonce professionnels (TOEIC)'],
+  'B2': [...COMMON.B2, '3e conditionnel, passif, discours rapporté, relatives, déduction', 'Éviter les faux amis', 'Décrire un graphique et rédiger un essai argumenté (IELTS)', 'Viser environ 785 au TOEIC ou 5,5–6,5 à l\u2019IELTS'],
+  'C1': [...COMMON.C1, 'Viser 945+ au TOEIC ou 7–8 à l\u2019IELTS'], 'C2': COMMON.C2
+};
+
 // Unités qui servent de base à chaque évaluation
 export const EVAL_UNITS = {
   ja: { 'Débutant absolu': ['ja-u1', 'ja-u2'], 'A1': ['ja-u3', 'ja-u4'] },
   zh: { 'Débutant absolu': ['zh-u1', 'zh-u2'], 'A1': ['zh-u3', 'zh-u4'] },
   ar: { 'Débutant absolu': ['ar-u1'], 'A1': ['ar-u2'] },
-  ko: { 'Débutant absolu': ['ko-u1'], 'A1': ['ko-u2'], 'A2': ['ko-u3', 'ko-u5'], 'B1': ['ko-u4'] }
+  ko: { 'Débutant absolu': ['ko-u1'], 'A1': ['ko-u2'], 'A2': ['ko-u3', 'ko-u5'], 'B1': ['ko-u4'] },
+  en: { 'B1': ['en-u1', 'en-u3'], 'B2': ['en-u2', 'en-u4'] }
 };

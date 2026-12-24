@@ -102,7 +102,7 @@ export const BADGES = [
   ['m100', '🧠', 'Cent acquis', '100 éléments maîtrisés dans une langue', () => LANGS.some(l => counts(l).mastered >= 100)],
   ['seen1k', '📚', 'Grand lecteur', '1 000 éléments vus au total', () => LANGS.reduce((a, l) => a + Object.keys(store.lang(l).srs).length, 0) >= 1000],
   ['exam80', '🎓', 'Prêt pour l\u2019examen', '80 % ou plus à un test blanc', () => LANGS.some(l => Object.values(store.lang(l).examTests || {}).some(t => t.best >= 0.8))],
-  ['poly', '🌍', 'Polyglotte', 'Une séance dans chacune des 4 langues', () => LANGS.every(l => store.lang(l).history.length > 0)],
+  ['poly', '🌍', 'Polyglotte', 'Une séance dans chacune des 4 langues', () => LANGS.filter(l => l !== 'en').every(l => store.lang(l).history.length > 0)],
   ['owl', '🦉', 'Oiseau de nuit', 'Une séance après 23 h', (r, ctx) => ctx && ctx.hour >= 23],
   ['bird', '🐦', 'Lève-tôt', 'Une séance avant 7 h', (r, ctx) => ctx && ctx.hour < 7]
 ];

@@ -13,7 +13,7 @@ export const GOALS = [
   ['people', '🫶', 'Parler avec des proches'],
   ['exam', '📝', 'Un examen officiel']
 ];
-const HELLO = { ja: ['おはよう', 'こんにちは', 'こんばんは'], zh: ['早上好', '你好', '晚上好'], ko: ['좋은 아침이에요', '안녕하세요', '좋은 저녁이에요'], ar: ['صباح الخير', 'مرحبًا', 'مساء الخير'] };
+const HELLO = { ja: ['おはよう', 'こんにちは', 'こんばんは'], zh: ['早上好', '你好', '晚上好'], ko: ['좋은 아침이에요', '안녕하세요', '좋은 저녁이에요'], ar: ['صباح الخير', 'مرحبًا', 'مساء الخير'], en: ['Good morning', 'Hello', 'Good evening'] };
 const GLYPHS = ['あ', '中', '한', 'ع', '字', '사', 'ب', '漢', '랑', 'カ', '爱', 'م'];
 
 export const needsIntro = () => !profile().intro;

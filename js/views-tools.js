@@ -21,7 +21,7 @@ export function viewDict() {
   const info = DICT_INFO[lang];
   main().innerHTML = `${header('Dictionnaire', '#/explore')}
     <div class="page" data-lang="${lang}">
-      <input class="search" id="q" type="search" data-kb="${lang}" placeholder="Chercher en français, ${META[lang].name.toLowerCase()}${lang !== 'ar' ? ' ou ' + ({ ja: 'rōmaji', zh: 'pinyin', ko: 'romanisation' })[lang] : ''}…" autocapitalize="off" autocorrect="off">
+      <input class="search" id="q" type="search" data-kb="${lang}" placeholder="Chercher en français, ${META[lang].name.toLowerCase()}${lang !== 'ar' && lang !== 'en' ? ' ou ' + ({ ja: 'rōmaji', zh: 'pinyin', ko: 'romanisation' })[lang] : ''}…" autocapitalize="off" autocorrect="off">
       <div id="dict-state"></div>
       <div class="chips-row"><button class="chip on" data-f="all">Tout</button><button class="chip" data-f="fav">★ Favoris (${L.favs.length})</button><button class="chip" data-f="user">Mes mots (${Object.keys(L.user.vocab).length})</button></div>
       <div id="big"></div>
@@ -33,6 +33,7 @@ export function viewDict() {
   const state = () => {
     const el = $('#dict-state');
     if (!el) return;
+    if (!info) { el.innerHTML = '<p class="muted small">Pas encore de grand dictionnaire hors ligne pour l\u2019anglais : la recherche porte sur le vocabulaire du parcours (B1, B2, TOEIC, IELTS) et sur les mots que tu ajoutes.</p>'; return; }
     if (dictLoaded(lang)) el.innerHTML = `<p class="muted small">📚 Grand dictionnaire ${META[lang].name.toLowerCase()} : ${info.n} — ${info.fr}. Disponible hors ligne.</p>`;
     else if (dictWanted(lang)) el.innerHTML = '<p class="muted small">⏳ Chargement du grand dictionnaire…</p>';
     else el.innerHTML = `<div class="card"><h3>📚 Grand dictionnaire ${META[lang].name.toLowerCase()}</h3><p class="small">${info.n} : ${info.fr}. Téléchargé une seule fois (${info.size}), ensuite utilisable hors ligne. Le sens des mots s\u2019affichera aussi directement dans tes paroles de chansons et dans les fiches.</p><button class="btn primary" id="dl">Télécharger</button></div>`;
@@ -65,7 +66,7 @@ export function viewDict() {
   let t;
   $('#q').oninput = () => { clearTimeout(t); t = setTimeout(draw, 180); };
   $$('[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; $$('[data-f]').forEach(x => x.classList.toggle('on', x === b)); draw(); });
-  if (dictWanted(lang) || dictLoaded(lang)) start(); else state();
+  if (info && (dictWanted(lang) || dictLoaded(lang))) start(); else state();
   draw();
 }
 function dictSheet(lang, e) {
@@ -151,7 +152,7 @@ function preview(d) {
     <div class="big-sent" lang="${l}">${esc(d.text)} <button type="button" class="play mini" data-say="${esc(d.text)}" data-lang="${l}">▶︎</button></div>
     ${d.known.length ? `<p class="muted small">Mots reconnus : </p><div class="vgrid">${d.known.map(i => vocabCard(l, i)).join('')}</div>` : ''}
     ${d.aiWords.length ? `<p class="muted small">Découpage :</p><div class="words">${d.aiWords.map(w => `<span class="wchip"><b lang="${l}">${esc(w.w)}</b> <small>${esc(w.r)}</small> — ${esc(w.fr)} <i>${esc(w.pos)}</i></span>`).join('')}</div>` : ''}
-    <label>Prononciation (${({ ja: 'kana ou rōmaji', zh: 'pinyin', ar: 'translittération', ko: 'romanisation' })[l]})<input name="reading" value="${esc(d.reading)}"></label>
+    <label>Prononciation (${({ ja: 'kana ou rōmaji', zh: 'pinyin', ar: 'translittération', ko: 'romanisation', en: 'facultatif' })[l]})<input name="reading" value="${esc(d.reading)}"></label>
     <label>Traduction<input name="fr" required value="${esc(d.fr)}"></label>
     <label>Mot à mot / notes<textarea name="literal" rows="2">${esc([d.literal, d.register].filter(Boolean).join(' · '))}</textarea></label>
     ${d.grammar ? `<label>Grammaire<textarea name="grammar" rows="3">${esc(d.grammar)}</textarea></label>` : '<input type="hidden" name="grammar" value="">'}
@@ -221,7 +222,8 @@ const PERSONAS = {
   ja: ['Une amie japonaise rencontrée dans un café de Tokyo', 'Le réceptionniste d\u2019un hôtel à Kyoto', 'Un senpai de lycée, dans une ambiance de drama scolaire', 'Un vendeur de ramen à Osaka', 'Conversation libre sur les anime et la musique'],
   zh: ['Une amie chinoise rencontrée à Pékin', 'La réceptionniste d\u2019un hôtel à Shanghai', 'Un prince dans un drama historique (registre simple)', 'Un vendeur au marché qui marchande', 'Conversation libre sur les C-dramas'],
   ar: ['Une étudiante rencontrée dans un café à Amman', 'Un marchand du souk de Marrakech', 'Le réceptionniste d\u2019un hôtel au Caire', 'Un guide qui fait visiter une médina', 'Conversation libre sur la culture et les voyages'],
-  ko: ['Une amie coréenne rencontrée dans un café de Hongdae', 'Le serveur d\u2019un restaurant de barbecue à Séoul', 'Un camarade de classe, dans une ambiance de drama scolaire (반말)', 'Une vendeuse du marché de Gwangjang', 'Conversation libre sur la K-pop et les K-dramas']
+  ko: ['Une amie coréenne rencontrée dans un café de Hongdae', 'Le serveur d\u2019un restaurant de barbecue à Séoul', 'Un camarade de classe, dans une ambiance de drama scolaire (반말)', 'Une vendeuse du marché de Gwangjang', 'Conversation libre sur la K-pop et les K-dramas'],
+  en: ['Un entretien d\u2019embauche en anglais (simulation TOEIC / pro)', 'Un examinateur IELTS : Speaking Part 1 et Part 3', 'Une colocataire londonienne', 'Un réceptionniste d\u2019hôtel à New York', 'Débat libre sur un sujet d\u2019essai IELTS']
 };
 export function viewChat() {
   const lang = cur(), L = store.lang(lang);
@@ -245,7 +247,7 @@ export function viewChat() {
       <div class="row gap"><select id="persona" class="grow">${PERSONAS[lang].map(p => `<option ${p === C.persona ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select><button class="btn small ghost" id="reset">Nouvelle</button></div>
       <p class="muted small">Niveau utilisé : ${esc(chatLevel(lang))}. Écris dans la langue (ou en français si tu bloques).</p>
       <div class="chat" id="chat">${C.msgs.map(msgHTML).join('') || `<p class="muted center">Écris un premier message, ou touche « Commencer ».</p><div class="center"><button class="btn" id="kick">Commencer la conversation</button></div>`}</div>
-      <form class="chat-in" id="f"><textarea id="in" data-kb="${lang}" rows="1" placeholder="${({ ja: '日本語で…', zh: '用中文…', ar: 'بالعربية…', ko: '한국어로…' })[lang]}" lang="${lang}"></textarea>${recognitionAvailable() ? '<button type="button" class="icon-btn" id="mic">🎙</button>' : ''}<button class="btn primary">Envoyer</button></form>
+      <form class="chat-in" id="f"><textarea id="in" data-kb="${lang}" rows="1" placeholder="${({ ja: '日本語で…', zh: '用中文…', ar: 'بالعربية…', ko: '한국어로…', en: 'In English…' })[lang]}" lang="${lang}"></textarea>${recognitionAvailable() ? '<button type="button" class="icon-btn" id="mic">🎙</button>' : ''}<button class="btn primary">Envoyer</button></form>
     </div>`;
   const chat = $('#chat');
   chat.scrollTop = chat.scrollHeight;
@@ -380,7 +382,7 @@ export function viewSettings() {
   };
   $$('[data-th]').forEach(b => b.onclick = () => { S.theme = b.dataset.th; store.save(); applyTheme(); viewSettings(); });
   $('#rate').oninput = e => { S.rate = +e.target.value; $('#rv').textContent = S.rate.toFixed(2); store.save(); };
-  $$('[data-test]').forEach(b => b.onclick = () => speak({ ja: 'こんにちは、よろしくお願いします。', zh: '你好，很高兴认识你。', ar: 'مَرْحَبًا، كَيْفَ حَالُكَ؟', ko: '안녕하세요, 만나서 반가워요.' }[b.dataset.test], b.dataset.test));
+  $$('[data-test]').forEach(b => b.onclick = () => speak({ ja: 'こんにちは、よろしくお願いします。', zh: '你好，很高兴认识你。', ar: 'مَرْحَبًا، كَيْفَ حَالُكَ؟', ko: '안녕하세요, 만나서 반가워요.', en: 'Hello, nice to meet you.' }[b.dataset.test], b.dataset.test));
   $('#savekey').onclick = () => { S.apiKey = $('#key').value.trim(); S.model = $('#model').value; store.saveNow(); toast('Réglages IA enregistrés'); viewSettings(); };
   const dk = $('#delkey'); if (dk) dk.onclick = () => { S.apiKey = ''; store.saveNow(); viewSettings(); };
   $$('[data-reset]').forEach(b => b.onclick = async () => { if (await confirmBox(`Effacer toute ta progression en ${META[b.dataset.reset].name} ? Pense à exporter une sauvegarde avant.`, 'Effacer')) { await store.resetLang(b.dataset.reset); toast('Progression effacée'); } });

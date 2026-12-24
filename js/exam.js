@@ -94,7 +94,7 @@ function failed(title, back, err) {
 // ---------- Vue d'ensemble ----------
 export function viewExams() {
   const lang = cur(), ex = EXAMS[lang];
-  if (!ex) return go('#/course');
+  if (!ex) return go(lang === 'en' ? '#/prep' : '#/course');
   loading(ex.name, '#/course');
   loadLevels(lang).then(data => {
     if (cur() !== lang || !/^#\/exam$/.test(location.hash)) return;
@@ -203,6 +203,10 @@ export function examTeaser(lang) {
 // fréquente à la plus rare), même si la leçon correspondante n'est pas encore faite.
 export const GAME_STEP = 15, GAME_SPAN = 30;
 export async function gameWords(lang, lvl) {
+  if (!EXAMS[lang]) { // pas de liste officielle (anglais) : le vocabulaire du parcours, par tranches
+    const ids = Object.keys(DATA[lang].vocab), start = Math.min((lvl - 1) * GAME_STEP, Math.max(0, ids.length - GAME_SPAN));
+    return { label: '', items: ids.slice(start, start + GAME_SPAN).map(id => ({ id, v: vocab(lang, id) })) };
+  }
   const j = await loadLevels(lang);
   const flat = j.levels.flatMap(L => L.w.filter(e => e[2]).map(e => [e, L.id]));
   const start = Math.min((lvl - 1) * GAME_STEP, Math.max(0, flat.length - GAME_SPAN));

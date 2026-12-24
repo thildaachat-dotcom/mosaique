@@ -1,7 +1,7 @@
 // Audio : synthèse vocale de l'appareil (hors ligne sur iPhone) + reconnaissance vocale si disponible.
 import { store } from './store.js';
 
-const TTS = { ja: 'ja-JP', zh: 'zh-CN', ar: 'ar-SA', fr: 'fr-FR', ko: 'ko-KR' };
+const TTS = { ja: 'ja-JP', zh: 'zh-CN', ar: 'ar-SA', fr: 'fr-FR', ko: 'ko-KR', en: 'en-GB' };
 let voices = [];
 function loadVoices() { voices = window.speechSynthesis ? speechSynthesis.getVoices() : []; }
 if (window.speechSynthesis) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }

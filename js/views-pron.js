@@ -95,7 +95,7 @@ export function mountRecorder(root, lang, text, { tones = null } = {}) {
       o.innerHTML = '<p class="small">Parle maintenant…</p>';
       try {
         const alts = await listen(lang);
-        const norm = lang === 'ar' ? normArabic : normCJK;
+        const norm = lang === 'ar' ? normArabic : lang === 'en' ? (x => String(x).toLowerCase().replace(/[^a-z0-9]/g, '')) : normCJK;
         const best = Math.max(...alts.map(a => similarity(norm(a), norm(text))));
         o.innerHTML = `<p class="small">Compris : <b lang="${lang}">${esc(alts[0] || '—')}</b> · ${best >= 0.8 ? '✅ reconnu' : best >= 0.5 ? '🟡 presque' : '❌ pas reconnu'}</p><p class="small muted">La reconnaissance de l\u2019appareil devine des mots, elle ne note pas l\u2019accent : un bon résultat veut dire « compréhensible ».</p>`;
       } catch (err) { o.innerHTML = `<p class="small muted">${esc(err.message)}</p>`; }

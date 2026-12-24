@@ -3,7 +3,7 @@ import { vocab, allVocab, tokens, surface, reading, pron, sentenceHTML, readingO
 import { review, logSkill, getCard } from './srs.js';
 import { onAnswer as rewardAnswer } from './rewards.js';
 import { speak, listen, recognitionAvailable } from './speech.js';
-import { checkAnswer, esc, shuffle, pick, normCJK, normArabic, similarity, kataToHira } from './textutil.js';
+import { checkAnswer, esc, shuffle, pick, normCJK, normArabic, normFrench, similarity, kataToHira } from './textutil.js';
 
 // ---------- Aides ----------
 const sayOf = (lang, v) => v.say || v.w;
@@ -133,7 +133,7 @@ export function exCloze(lang, s) {
   const { x, i } = pick(cands, 1)[0];
   const pool = Object.keys(allVocab(lang)).filter(id => id !== x.id && vocab(lang, id).pos === vocab(lang, x.id)?.pos);
   const ds = pick(pool, 3).map(id => vocab(lang, id).w).filter(w => w !== x.s);
-  const sentence = lang === 'ko' ? t.map((y, j) => (j && !y.j && !y.punct ? ' ' : '') + (j === i ? '＿＿' : y.s)).join('') : t.map((y, j) => j === i ? '＿＿' : y.s).join(lang === 'ar' ? ' ' : '');
+  const sentence = lang === 'ko' ? t.map((y, j) => (j && !y.j && !y.punct ? ' ' : '') + (j === i ? '＿＿' : y.s)).join('') : t.map((y, j) => j === i ? '＿＿' : y.s).join(lang === 'ar' || lang === 'en' ? ' ' : '');
   return { k: 'mcq', lang, skill: 'reading', item: { id: x.id, dir: 'prod' }, prompt: { label: 'Complète la phrase', bigNative: sentence, sub: s.fr }, opts: shuffle([x.s, ...ds]).map(w => ({ t: w, v: w, native: true })), ans: x.s, after: s.t };
 }
 
@@ -228,6 +228,7 @@ export class Runner {
     if (p.bigNative) h += `<div class="run-big native cloze" lang="${lang}">${esc(p.bigNative)}</div>`;
     if (p.sent) h += `<div class="run-sent">${sentenceHTML(lang, p.sent)} ${p.say ? `<button class="play mini" data-say="${esc(p.say)}">▶︎</button>` : ''}</div>`;
     if (p.sub) h += `<p class="run-sub">${esc(p.sub)}</p>`;
+    if (p.passage) h = `<div class="run-passage" lang="${lang}">${esc(p.passage).replace(/\n/g, '<br>')}</div>` + h;
     return h;
   }
   autoplay(e) { const a = e.prompt?.audio; if (a) setTimeout(() => speak(a, e.lang), 250); }
@@ -336,9 +337,10 @@ export class Runner {
       ev.target.disabled = true; res.textContent = 'J\u2019écoute…';
       try {
         const alts = await listen(e.lang);
-        const target = e.lang === 'ar' ? normArabic(e.text) : normCJK(e.text);
+        const N = e.lang === 'ar' ? normArabic : e.lang === 'en' ? normFrench : (s => normCJK(kataToHira(s)));
+        const target = N(e.text);
         let best = 0, heard = alts[0];
-        for (const a of alts) { const s = similarity(e.lang === 'ar' ? normArabic(a) : normCJK(kataToHira(a)), target); if (s > best) { best = s; heard = a; } }
+        for (const a of alts) { const s = similarity(N(a), target); if (s > best) { best = s; heard = a; } }
         const ok = best >= 0.7;
         res.innerHTML = `Entendu : <b lang="${e.lang}">${esc(heard)}</b> — ${Math.round(best * 100)} % de correspondance`;
         this.done(ok, { answer: ok ? 'Bonne prononciation (évaluation approximative par l\u2019appareil)' : `Réessaie en écoutant le modèle. Attendu : ${e.text}` });
@@ -363,7 +365,7 @@ export class Runner {
     foot.innerHTML = `<div class="feedback ${ok ? 'ok' : 'bad'}"><div><b>${ok ? (info.typo ? 'Accepté (petite faute de frappe)' : 'Correct !') : 'Pas tout à fait'}</b>${ok ? ` <span class="xp-pop">+${rw.xp} XP${rw.combo >= 3 ? ` · 🔥 ${rw.combo} d\u2019affilée` : ''}</span>` : ''}
       ${info.answer ? `<div class="fb-ans" ${info.html ? '' : ''}>${info.html ? info.answer : esc(info.answer)}</div>` : ''}
       ${e.after ? `<div class="fb-sent">${sentenceHTML(e.lang, e.after)}<button class="play mini" data-say="${esc(surface(e.lang, e.after))}">▶︎</button><small>${esc(pron(e.lang, e.after))}</small></div>` : ''}
-      ${e.explain ? `<p class="fb-exp">${esc(e.explain)}</p>` : ''}</div>
+      ${e.explain ? `<p class="fb-exp">${esc(e.explain)}</p>` : ''}${e.explainHTML ? `<p class="fb-exp">${e.explainHTML}</p>` : ''}</div>
       <button class="btn primary" data-act="next">Continuer</button></div>`;
     foot.querySelector('[data-act=next]').onclick = () => this.next();
     foot.querySelector('[data-act=next]').focus();

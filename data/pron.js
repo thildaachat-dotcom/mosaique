@@ -279,5 +279,43 @@ export default {
       ],
       pairs: [['おばさん', 'おばあさん'], ['きて', 'きって'], ['ここ', 'こうこう']]
     }
+  ],
+  en: [
+    {
+      id: 'en-th', title: 'th', sub: 'la langue entre les dents',
+      intro: 'Le son le plus célèbre de l\u2019anglais n\u2019existe pas en français. Les francophones le remplacent par « s », « z », « f » ou « d » : c\u2019est la marque n°1 de l\u2019accent français.',
+      items: [
+        { label: 'th sourd /θ/', a: { tongue: 'interdental', contact: 'interdental', glottis: 'voiceless', flow: 'oral' }, desc: 'Pose la pointe de la langue entre les dents (elle dépasse un tout petit peu) et souffle doucement. Pas de vibration.', ex: [['think', 'penser'], ['three', 'trois'], ['thank you', 'merci']] },
+        { label: 'th sonore /ð/', a: { tongue: 'interdental', contact: 'interdental', glottis: 'voiced', flow: 'oral' }, desc: 'Même position, mais la voix vibre. C\u2019est le son de the, this, mother.', ex: [['this', 'ceci'], ['mother', 'mère'], ['the', 'le, la']] }
+      ],
+      tip: 'Devant un miroir : tu dois voir le bout de ta langue entre tes dents.',
+      pairs: [['think', 'sink'], ['three', 'free'], ['they', 'day']]
+    },
+    {
+      id: 'en-r', title: 'r', sub: 'le r anglais ne touche rien',
+      intro: 'Le « r » français se fait au fond de la gorge. Le « r » anglais se fait avec la pointe de la langue relevée vers l\u2019arrière, sans rien toucher.',
+      items: [
+        { label: 'r /ɹ/', a: { tongue: 'retroflex', lips: 'rounded', glottis: 'voiced', flow: 'oral' }, desc: 'Relève la pointe de la langue vers le palais sans le toucher, arrondis un peu les lèvres, et fais vibrer la voix. Rien ne frotte dans la gorge.', ex: [['red', 'rouge'], ['right', 'droite, juste'], ['sorry', 'désolé']] }
+      ],
+      tip: 'En anglais britannique, le r en fin de mot ne se prononce pas : car se dit « kaa ».',
+      pairs: [['right', 'light'], ['read', 'lead']]
+    },
+    {
+      id: 'en-i', title: 'ship / sheep', sub: 'i court et i long',
+      intro: 'L\u2019anglais distingue un i court, détendu, et un i long, tendu. Le français n\u2019en a qu\u2019un : beaucoup de mots se confondent.',
+      items: [
+        { label: 'i court /ɪ/', a: { tongue: 'e', lips: 'neutral', glottis: 'voiced' }, desc: 'Bref et relâché, entre le « i » et le « é » français. Les lèvres ne s\u2019étirent pas.', ex: [['ship', 'bateau'], ['live', 'vivre'], ['sit', 's\u2019asseoir']] },
+        { label: 'i long /iː/', a: { tongue: 'i', lips: 'spread', glottis: 'voiced' }, desc: 'Long et tendu, lèvres étirées comme pour sourire : « iii ».', ex: [['sheep', 'mouton'], ['leave', 'partir'], ['seat', 'siège']] }
+      ],
+      pairs: [['ship', 'sheep'], ['live', 'leave'], ['sit', 'seat']]
+    },
+    {
+      id: 'en-schwa', title: 'ə', sub: 'le schwa, son le plus fréquent',
+      intro: 'Dans les syllabes non accentuées, les voyelles anglaises se réduisent à un son neutre et très court, le schwa, proche du « e » de « le ».',
+      items: [
+        { label: 'schwa /ə/', a: { tongue: 'schwa', lips: 'neutral', glottis: 'voiced' }, desc: 'Bouche détendue, langue au repos, son très bref. Ne prononce pas toutes les voyelles « en entier ».', ex: [['banana', 'banane (bə-NA-nə)'], ['about', 'à propos (ə-BAUT)'], ['doctor', 'médecin (DOC-tə)']] }
+      ],
+      tip: 'Pense « rythme » : une syllabe forte, les autres réduites. C\u2019est ce qui rend l\u2019anglais fluide.'
+    }
   ]
 };

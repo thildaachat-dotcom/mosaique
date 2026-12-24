@@ -86,7 +86,7 @@ export function wordSheet(lang, id, tok, ctx, extra = {}) {
     sheet(`<div class="word-head"><div class="word-big" lang="${lang}">${esc(tok)}</div>${tok ? `<div class="word-audio"><button class="play" data-say="${esc(tok)}" data-lang="${lang}">▶︎</button><button class="play slow" data-say-slow="${esc(tok)}" data-lang="${lang}">🐢</button><button class="play" data-recw="${esc(tok)}" data-lang="${lang}" aria-label="M\u2019enregistrer">🎙</button></div>` : ''}</div>
       ${pr && !de ? `<p class="word-pron">${esc(pr)}</p>` : ''}
       ${de ? dictEntryHTML(lang, de, tok) : `${extra.base ? `<p class="small">Forme de dictionnaire : <b lang="${lang}">${esc(extra.base)}</b></p>` : ''}
-        <p class="muted small">${dictWanted(lang) ? 'Ce mot n\u2019est ni dans tes leçons ni dans le grand dictionnaire.' : `Ce mot n\u2019est pas dans tes leçons. <a href="#/dict" onclick="document.querySelectorAll('.sheet-wrap').forEach(w=>w.remove())">Télécharge le grand dictionnaire</a> pour voir son sens automatiquement.`}</p>`}
+        <p class="muted small">${lang === 'en' ? 'Ce mot n\u2019est pas encore dans le vocabulaire du parcours. Tu peux l\u2019ajouter à tes mots avec sa traduction.' : dictWanted(lang) ? 'Ce mot n\u2019est ni dans tes leçons ni dans le grand dictionnaire.' : `Ce mot n\u2019est pas dans tes leçons. <a href="#/dict" onclick="document.querySelectorAll('.sheet-wrap').forEach(w=>w.remove())">Télécharge le grand dictionnaire</a> pour voir son sens automatiquement.`}</p>`}
       ${ctxHTML}
       ${de ? `<button class="btn primary" id="add-dict">＋ Ajouter à mes mots et à mes révisions</button><details class="mt"><summary class="small">Noter un autre sens</summary>` : '<p class="muted small">Note son sens pour l\u2019ajouter à tes mots et à tes révisions :</p>'}
       <form class="row gap" id="add-mean"><input name="fr" placeholder="Sens en français" required style="flex:1" value="${de ? esc((de.fr || '').split(',')[0]) : ''}"><button class="btn ${de ? '' : 'primary'}">Ajouter</button></form>${de ? '</details>' : ''}
@@ -199,7 +199,7 @@ export function installGlobalHandlers() {
     if (tok && !e.target.closest('.opt') && !e.target.closest('.tile')) {
       e.preventDefault();
       const lang = tok.closest('[lang]')?.getAttribute('lang') || cur();
-      const L2 = ['ja', 'zh', 'ar', 'ko'].includes(lang) ? lang : cur();
+      const L2 = ['ja', 'zh', 'ar', 'ko', 'en'].includes(lang) ? lang : cur();
       const sentEl = tok.closest('.sent');
       let ctx = null;
       if (sentEl && sentEl.querySelectorAll('.tok').length > 1) {

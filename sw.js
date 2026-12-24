@@ -1,5 +1,5 @@
 // Généré par tools/build-sw.mjs — ne pas modifier à la main.
-const VERSION = 'mosaique-21d6841ddc';
+const VERSION = 'mosaique-e4654cd300';
 const DICT = 'mosaique-dict-v1';
 const FILES = [
  "./",
@@ -11,10 +11,12 @@ const FILES = [
  "./data/course-ko.js",
  "./data/course-zh.js",
  "./data/culture-plus.js",
+ "./data/en.js",
  "./data/ja.js",
  "./data/ko.js",
  "./data/levels.js",
  "./data/music.js",
+ "./data/prep-en.js",
  "./data/pron.js",
  "./data/quotes.js",
  "./data/scenes-plus.js",
@@ -45,6 +47,7 @@ const FILES = [
  "./js/textutil.js",
  "./js/ui.js",
  "./js/views-explore.js",
+ "./js/views-prep.js",
  "./js/views-pron.js",
  "./js/views-tools.js",
  "./manifest.webmanifest",

@@ -3,13 +3,14 @@ import ja from '../data/ja.js';
 import zh from '../data/zh.js';
 import ar from '../data/ar.js';
 import ko from '../data/ko.js';
+import en from '../data/en.js';
 import { store } from './store.js';
 import { more as CULT_MORE, extend as CULT_EXT } from '../data/culture-plus.js';
 import { moreScenes } from '../data/scenes-plus.js';
 import { quotes as QUOTES } from '../data/quotes.js';
 import { kanaToRomaji, normArabic, esc, hangulRoman } from './textutil.js';
 
-export const DATA = { ja, zh, ar, ko };
+export const DATA = { ja, zh, ar, ko, en };
 // Fiches culture supplémentaires (data/culture-plus.js) : ajoutées à la suite, paragraphes complémentaires.
 for (const [l, list] of Object.entries(CULT_MORE)) { const ids = new Set(DATA[l].culture.map(c => c.id)); DATA[l].culture.push(...list.filter(c => !ids.has(c.id))); }
 for (const [l, list] of Object.entries(moreScenes)) { const ids = new Set(DATA[l].scenes.map(x => x.id)); DATA[l].scenes.push(...list.filter(x => !ids.has(x.id))); }
@@ -19,12 +20,13 @@ export const META = {
   ja: { name: 'Japonais', native: '日本語', flag: '日', readingLabel: 'Kana / rōmaji' },
   zh: { name: 'Mandarin', native: '中文', flag: '中', readingLabel: 'Pinyin' },
   ar: { name: 'Arabe', native: 'العربية', flag: 'ع', readingLabel: 'Translittération' },
-  ko: { name: 'Coréen', native: '한국어', flag: '한', readingLabel: 'Romanisation' }
+  ko: { name: 'Coréen', native: '한국어', flag: '한', readingLabel: 'Romanisation' },
+  en: { name: 'Anglais', native: 'English', flag: 'EN', readingLabel: 'Prononciation' }
 };
 export const PRON_KIND = { ja: 'romaji', zh: 'pinyin', ar: 'translit', ko: 'roman' };
-export const nativeKind = l => l === 'ar' ? 'arabic' : 'native';
-export const spaced = l => l === 'ar' || l === 'ko';
-export const PRON_HINT = { ja: 'kana, kanji ou rōmaji', zh: 'caractères ou pinyin (tons facultatifs)', ar: 'arabe ou translittération', ko: 'hangeul ou romanisation' };
+export const nativeKind = l => l === 'ar' ? 'arabic' : l === 'en' ? 'fr' : 'native';
+export const spaced = l => l === 'ar' || l === 'ko' || l === 'en';
+export const PRON_HINT = { ja: 'kana, kanji ou rōmaji', zh: 'caractères ou pinyin (tons facultatifs)', ar: 'arabe ou translittération', ko: 'hangeul ou romanisation', en: 'en anglais' };
 
 const index = {}, exact = {};
 function buildIndex(lang) {
@@ -37,7 +39,7 @@ function buildIndex(lang) {
 const PMAP = new Map();
 for (const id of (ko.particleIds || [])) { const v = ko.vocab[id]; [v.w, ...(v.forms || [])].forEach(f => { if (!PMAP.has(f)) PMAP.set(f, id); }); }
 export const koParticle = s => PMAP.get(s) || null;
-const keyOf = (lang, s) => lang === 'ar' ? normArabic(s) : s;
+const keyOf = (lang, s) => lang === 'ar' ? normArabic(s) : lang === 'en' ? String(s).toLowerCase().replace(/[’‘]/g, "'") : s;
 Object.keys(DATA).forEach(l => { for (const [id, v] of Object.entries(DATA[l].vocab)) { v.id = id; if (l === 'ko' && !v.r) v.r = hangulRoman(v.w); } buildIndex(l); });
 
 export function vocab(lang, id) {
@@ -138,9 +140,11 @@ export function surface(lang, sentence) {
   const t = tokens(lang, sentence);
   if (lang === 'ar') return t.map(x => x.s).join(' ').replace(/ ([؟،؛.!:])/g, '$1');
   if (lang === 'ko') return t.map((x, i) => (i && !x.j && !x.punct ? ' ' : '') + x.s).join('');
+  if (lang === 'en') return t.map(x => x.s).join(' ').replace(/ ([.,!?;:…])/g, '$1');
   return t.map(x => x.s).join('');
 }
 export function reading(lang, sentence) {
+  if (lang === 'en') return '';
   const t = tokens(lang, sentence);
   if (lang === 'ja') return t.map(x => x.punct ? x.s : x.r).join(' ').replace(/ ([。、！？])/g, '$1');
   if (lang === 'ko') return hangulRoman(surface('ko', sentence));
@@ -160,8 +164,8 @@ export function sentenceHTML(lang, sentence, { ruby = false } = {}) {
   const t = tokens(lang, sentence);
   const sep = lang === 'ar' ? ' ' : '';
   return `<span class="sent ${lang === 'ar' ? 'rtl' : ''}" lang="${lang}">` + t.map((x, i) => {
-    if (x.punct) return `<span class="punct">${esc(x.s)}</span>`;
-    const pre = lang === 'ko' && i && !x.j ? ' ' : '';
+    if (x.punct) return `${lang === 'en' && /^[(“"]/.test(x.s) && i ? ' ' : ''}<span class="punct">${esc(x.s)}</span>`;
+    const pre = (lang === 'ko' && i && !x.j) || (lang === 'en' && i) ? ' ' : '';
     const inner = ruby && x.r && x.r !== x.s && lang !== 'ar' ? `<ruby>${esc(x.s)}<rt>${esc(lang === 'ja' ? x.r : x.r)}</rt></ruby>` : esc(x.s);
     return `${pre}<span class="tok ${x.id ? 'has' : ''}" data-tok="${esc(x.s)}" data-id="${esc(x.id || '')}" data-r="${esc(x.r || '')}">${inner}</span>`;
   }).join(sep) + '</span>';
@@ -197,9 +201,9 @@ export function segment(lang, text) {
     }
     return out;
   }
-  if (lang === 'ar' || /\s/.test(text.trim()) && lang !== 'ja' && lang !== 'zh') {
+  if (lang === 'ar' || lang === 'en' || /\s/.test(text.trim()) && lang !== 'ja' && lang !== 'zh') {
     for (const w of text.split(/\s+/).filter(Boolean)) {
-      const clean = w.replace(/[؟،؛.!?,]/g, '');
+      const clean = w.replace(/[؟،؛.!?,;:"“”()…]/g, '');
       let id = findByForm(lang, clean);
       if (!id && lang === 'ar') {
         for (const pre of ['وال', 'بال', 'فال', 'لل', 'ال', 'و', 'ب', 'ف', 'ل']) {

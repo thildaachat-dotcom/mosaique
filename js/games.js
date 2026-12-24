@@ -56,13 +56,13 @@ export const GAMES = [
   ['bingo', '🔊', 'Bingo d\u2019écoute', 'Écoute, trouve le mot sur ta grille, complète une ligne.'],
   ['boss', '👹', 'Boss', 'Vaincs le boss avec des bonnes réponses, sans perdre tes 3 cœurs.']
 ];
-const BOSS = { ja: ['👹', 'l\u2019Oni du mont Fuji'], zh: ['🐉', 'le Dragon de jade'], ko: ['👺', 'le Dokkaebi farceur'], ar: ['🧞', 'le Djinn du désert'] };
+const BOSS = { ja: ['👹', 'l\u2019Oni du mont Fuji'], zh: ['🐉', 'le Dragon de jade'], ko: ['👺', 'le Dokkaebi farceur'], ar: ['🧞', 'le Djinn du désert'], en: ['🐲', 'le Dragon de Londres'] };
 
 export function viewGames() {
   const lang = cur(), r = R(), n = fromSRS(lang), lv = glvl(lang);
   main().innerHTML = `${header('Jeux', '#/explore')}
     <div class="page" data-lang="${lang}">
-      <div class="card g-level"><div class="rw-lv">${lv}</div><div style="flex:1"><b>Niveau de jeu ${lv}</b><p class="small muted">Chaque niveau apporte de <b>nouveaux mots</b> (des listes ${({ ja: 'JLPT', zh: 'HSK', ko: 'TOPIK', ar: 'de vocabulaire essentiel' })[lang]}), mélangés à ceux que tu connais déjà. Atteins <b>50 % de réussite</b> dans une partie pour passer au niveau suivant, même sans avoir fait la leçon. Te tromper n\u2019est pas grave : les mots ratés te sont proposés à la fin.</p></div></div>
+      <div class="card g-level"><div class="rw-lv">${lv}</div><div style="flex:1"><b>Niveau de jeu ${lv}</b><p class="small muted">Chaque niveau apporte de <b>nouveaux mots</b> (des listes ${({ ja: 'JLPT', zh: 'HSK', ko: 'TOPIK', ar: 'de vocabulaire essentiel', en: 'du parcours B1, B2, TOEIC et IELTS' })[lang]}), mélangés à ceux que tu connais déjà. Atteins <b>50 % de réussite</b> dans une partie pour passer au niveau suivant, même sans avoir fait la leçon. Te tromper n\u2019est pas grave : les mots ratés te sont proposés à la fin.</p></div></div>
       <div class="games">${GAMES.map(([id, ico, name, desc]) => `<a class="card game" href="#/game/${id}"><span class="g-ico">${id === 'boss' ? BOSS[lang][0] : ico}</span><span><b>${name}</b><small>${desc}</small>${r.best[id + ':' + lang] ? `<small class="g-best">Record : ${r.best[id + ':' + lang]}</small>` : ''}</span></a>`).join('')}</div>
       <a class="btn ghost mt" href="#/rewards">🏅 Mes récompenses</a>
     </div>`;

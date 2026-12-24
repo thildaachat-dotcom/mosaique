@@ -137,7 +137,7 @@ export function viewScene(id, tab = 'read') {
     pick(ids.filter(i => !['particule', 'copule'].includes(vocab(lang, i).pos)), 5).forEach(i => ex.push(exRecognize(lang, i, ids)));
     sents.forEach((x, i) => { const f = [exOrder, exListenSentence, exCloze, exComprehend][i % 4]; const e = f(lang, x, sents); if (e) ex.push(e); });
     ex.push(exDictation(lang, pick(sents, 1)[0]));
-    s.questions.forEach(q => ex.push({ k: 'mcq', lang, skill: 'reading', prompt: { label: q.q }, opts: q.opts.map((t, i) => ({ t, v: i })), ans: q.a }));
+    s.questions.forEach(q => ex.push({ k: 'mcq', lang, skill: 'reading', prompt: { label: q.q }, opts: shuffle(q.opts.map((t, i) => ({ t, v: i }))), ans: q.a }));
     startSession({ kind: 'scene', lang, refId: id, title: s.fr, exercises: ex, back: `#/scene/${id}` });
   };
   if (tab === 'play') $$('[data-role]').forEach(b => b.onclick = () => rolePlay(lang, s, b.dataset.role, +document.querySelector('input[name=lvl]:checked').value));
@@ -320,14 +320,14 @@ export function viewCulture(id) {
     </div>`;
   const q = $('#quiz');
   if (q) q.onclick = () => {
-    const ex = a.quiz.map(x => ({ k: 'mcq', lang, skill: 'reading', prompt: { label: x.q }, opts: x.opts.map((t, i) => ({ t, v: i })), ans: x.a }));
+    const ex = a.quiz.map(x => ({ k: 'mcq', lang, skill: 'reading', prompt: { label: x.q }, opts: shuffle(x.opts.map((t, i) => ({ t, v: i }))), ans: x.a }));
     a.reading.forEach(s => ex.push(exListenSentence(lang, s, [...a.reading, ...DATA[lang].units.flatMap(u => u.lessons.flatMap(l => l.sentences || []))])));
     startSession({ kind: 'culture', lang, refId: id, title: a.title, exercises: ex, back: '#/culture/' + id });
   };
 }
 
 // ---------- Music Lab ----------
-const LYR_LANGS = ['ja', 'zh', 'ko', 'ar'];
+const LYR_LANGS = ['ja', 'zh', 'ko', 'ar', 'en'];
 const SEARCH_WORD = { ja: '歌詞', zh: '歌词', ko: '가사', ar: 'كلمات' };
 const ABOVE = { ja: 'Furigana', zh: 'Pinyin au-dessus', ko: '', ar: '' };
 const LINE = { ja: 'Rōmaji', zh: 'Pinyin', ko: 'Romanisation', ar: 'Translittération' };
@@ -335,7 +335,8 @@ const WHAT = {
   ja: 'les kanji avec leur lecture en <b>furigana</b>, une ligne en <b>rōmaji</b>, chaque mot découpé (verbes conjugués regroupés, avec leur forme de dictionnaire)',
   zh: 'les caractères découpés en <b>mots</b>, avec le <b>pinyin</b> au-dessus et une ligne de pinyin complète',
   ko: 'le hangeul découpé en <b>mots et particules</b>, avec une ligne de <b>romanisation</b> qui applique les vraies règles de prononciation (liaisons, nasalisations…)',
-  ar: 'chaque mot relié au dictionnaire, avec la translittération des mots connus ou vocalisés'
+  ar: 'chaque mot relié au dictionnaire, avec la translittération des mots connus ou vocalisés',
+  en: 'chaque mot relié au vocabulaire du parcours, avec la traduction ligne par ligne si tu la colles'
 };
 function allLyrics() { return Object.entries(store.state.langs).flatMap(([l, x]) => (x.user.lyrics || []).map(y => ({ y, l }))); }
 function myCats(mine) {
@@ -374,6 +375,7 @@ function parseLyrics(text, frText, _unused, lang) {
   for (const raw of text.split('\n')) {
     const t = raw.trim();
     if (!t) { gap = out.length > 0; continue; }
+    if (lang === 'en') { const prev = out[out.length - 1]; if (prev && !prev.fr && latinKind('en', t) === 'fr') { prev.fr = t; info.frInline++; continue; } }
     if (native && !native.test(t) && t !== '—') {
       const k = latinKind(lang, t);
       if (k === 'rom') { info.rom++; continue; }
@@ -412,7 +414,7 @@ function lyricsReport(lines) {
   toast(msg.join(' · '), i.mismatch || i.cut ? 7000 : 3500);
 }
 function lyricsForm(lang, prefill = {}) {
-  const ph = { ja: '例：夜空を見上げて…', zh: '例如：我还是想你…', ko: '예: 너를 기다리는 밤…', ar: 'مثال: …' }[lang] || '';
+  const ph = { ja: '例：夜空を見上げて…', zh: '例如：我还是想你…', ko: '예: 너를 기다리는 밤…', ar: 'مثال: …', en: 'e.g. I was waiting in the rain…' }[lang] || '';
   return `<form id="lyr-f" class="form">
     <label>Paroles (une ligne par vers)${prefill.optional ? ' <span class="muted small">— facultatif</span>' : ''}<textarea name="lines" rows="9" ${prefill.optional ? '' : 'required'} lang="${lang}" data-kb="${lang}" placeholder="${ph}">${esc(prefill.lines || '')}</textarea></label>
     <p class="muted small">Tu peux coller les paroles telles quelles, même avec la romanisation ou la traduction sous chaque ligne : la romanisation est ignorée (l\u2019app la recalcule), la traduction française est rattachée à sa ligne, les vers en anglais sont gardés.</p>
@@ -599,7 +601,7 @@ function lyTokHTML(lang, t) {
 }
 const LAT_END = /[A-Za-z0-9À-ÿ'’!?,.]$/, LAT_START = /^[A-Za-z0-9À-ÿ]/;
 function lyLineHTML(lang, toks) {
-  return `<span class="sent ${lang === 'ar' ? 'rtl' : ''}" lang="${lang}">${toks.map((t, i) => ((lang === 'ko' && i && !t.j) || (lang === 'ar' && i) || ((lang === 'ja' || lang === 'zh') && i && LAT_START.test(t.s) && LAT_END.test(toks[i - 1].s)) ? ' ' : '') + lyTokHTML(lang, t)).join('')}</span>`;
+  return `<span class="sent ${lang === 'ar' ? 'rtl' : ''}" lang="${lang}">${toks.map((t, i) => ((lang === 'ko' && i && !t.j) || ((lang === 'ar' || lang === 'en') && i && !(lang === 'en' && t.punct)) || ((lang === 'ja' || lang === 'zh') && i && LAT_START.test(t.s) && LAT_END.test(toks[i - 1].s)) ? ' ' : '') + lyTokHTML(lang, t)).join('')}</span>`;
 }
 // Mots de la chanson : un par forme de dictionnaire (en coréen, sans les particules collées).
 function songWords(lang, ana) {
@@ -635,7 +637,7 @@ async function ensureAna(y, lang, status) {
 function lyricsPage(y, lang, song) {
   const set = lyrSettings();
   const back = song && song.album ? '#/album/' + song.album : '#/music';
-  const toggles = [ABOVE[lang] && ['ruby', ABOVE[lang]], ['rom', LINE[lang]], ['fr', 'Traduction']].filter(Boolean);
+  const toggles = [ABOVE[lang] && ['ruby', ABOVE[lang]], LINE[lang] && ['rom', LINE[lang]], ['fr', 'Traduction']].filter(Boolean);
   main().innerHTML = `${header(song ? (song.artist || song.title) : y.title, back)}
     <div class="page" data-lang="${lang}">
       <div class="card"><span class="chip">${META[lang].name}</span><h2 class="song-t">${esc(y.title)}</h2><p class="muted">${esc(y.artist || '')}</p>${song && song.note ? `<p class="small">${esc(song.note)}</p>` : ''}

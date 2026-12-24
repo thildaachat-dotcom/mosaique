@@ -131,7 +131,7 @@ export function checkAnswer(input, accept) {
       case 'arabic': x = normArabic(raw); y = normArabic(a.v); break;
       default: x = normCJK(raw); y = normCJK(a.v);
     }
-    if (!x) continue;
+    if (!x || !y) continue;
     const s = similarity(x, y);
     if (s > best) best = s;
   }

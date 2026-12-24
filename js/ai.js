@@ -2,7 +2,7 @@
 // La clé API reste sur ton appareil : elle n'est jamais dans le code publié.
 import { store } from './store.js';
 
-const LANG_NAME = { ja: 'japonais', zh: 'chinois mandarin (caractères simplifiés, pinyin avec tons)', ar: 'arabe standard moderne (avec voyelles courtes / harakat)', ko: 'coréen (hangeul, romanisation révisée)' };
+const LANG_NAME = { ja: 'japonais', zh: 'chinois mandarin (caractères simplifiés, pinyin avec tons)', ar: 'arabe standard moderne (avec voyelles courtes / harakat)', ko: 'coréen (hangeul, romanisation révisée)', en: 'anglais (niveau B1 à C1, préparation TOEIC et IELTS ; corrige aussi les tournures trop françaises)' };
 export const MODELS = [
   { id: 'claude-opus-5-5', label: 'Claude Opus 5.5 — le plus fin (≈ 4 $ / 20 $ par million de jetons)' },
   { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 — équilibré (≈ 2 $ / 10 $)' },

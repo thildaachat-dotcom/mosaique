@@ -16,15 +16,18 @@ import * as G from './games.js';
 import * as RW from './rewards.js';
 import * as C from './calendar.js';
 import * as I from './intro.js';
+import * as PR from './views-prep.js';
 import { courseHTML, mountCourse, hasCourse } from './course.js';
 
 const main = () => $('#main');
 
 // ---------- Niveaux ----------
+// L'anglais commence au B1 : les niveaux inférieurs ne sont ni proposés ni exigés.
+export const lvlList = lang => lang === 'en' ? LEVELS.slice(LEVELS.indexOf('B1')) : LEVELS;
 export function currentLevel(lang) {
   const ev = store.lang(lang).evals;
   let lvl = null;
-  for (const l of LEVELS) { if (ev[l]?.passed) lvl = l; else break; }
+  for (const l of lvlList(lang)) { if (ev[l]?.passed) lvl = l; else break; }
   return lvl;
 }
 export function levelLabel(lang) {
@@ -95,12 +98,12 @@ function finishSession(s, r) {
       const byLvl = labels.map(() => 0), totLvl = labels.map(() => 0);
       s.exercises.forEach((e, i) => { const res = r.results[i]; if (!res || e.lvl == null) return; totLvl[e.lvl]++; if (res.ok) byLvl[e.lvl]++; });
       const rate = i => totLvl[i] ? byLvl[i] / totLvl[i] : 0;
-      let rec = 'Commence par la toute première unité (écriture et prononciation).', est = null;
+      let rec = lang === 'en' ? 'Commence par la « Remise à niveau B1 » : elle reprend les temps et les structures de base avant le B2, le TOEIC et l\u2019IELTS.' : 'Commence par la toute première unité (écriture et prononciation).', est = null;
       if (DATA[lang].placementLevels) {
         let ok = 0; while (ok < labels.length && rate(ok) >= (ok ? 0.7 : 0.8)) ok++;
         est = ok ? labels[ok - 1] : null;
         const units = DATA[lang].units;
-        const next = ok < labels.length ? units.find(u => u.level === LEVELS[ok]) : units[units.length - 1];
+        const next = (ok < labels.length && units.find(u => u.level === (LEVELS.includes(labels[ok]) && lang === 'en' ? labels[ok] : LEVELS[ok]))) || units[units.length - 1];
         rec = ok === 0 ? rec : ok >= labels.length ? `Très bon niveau : tu maîtrises jusqu\u2019au ${labels[ok - 1]}. Survole les unités en mode intensif, passe les évaluations de niveau, et travaille surtout les scènes, le Music Lab et la conversation.`
           : `Acquis jusqu\u2019au niveau ${labels[ok - 1]}. Passe rapidement les évaluations des niveaux acquis (onglet Niveaux) et reprends à l\u2019unité « ${next ? next.title : ''} ».`;
       } else {
@@ -118,6 +121,7 @@ function finishSession(s, r) {
     }
   }
   if (s.kind === 'calexam') extra = C.onExamDone(s, r) + extra;
+  if (s.kind === 'prep') extra = PR.onPrepDone(s, r) + extra;
   RW.onSession(s, r);
   extra += RW.takeSummary();
   store.state.session = null;
@@ -252,7 +256,7 @@ function viewCourse() {
   main().innerHTML = `${header('Parcours')}
     <div class="page" data-lang="${lang}">
       <div class="row gap wrap"><a class="btn" href="#/levels">🎯 Niveaux & objectifs</a><a class="btn" href="#/placement">🧭 Positionnement</a></div>
-      ${E.examTeaser(lang)}
+      ${E.examTeaser(lang)}${PR.prepTeaser(lang)}
       ${L.placement ? `<div class="card hint"><b>Recommandation</b><p class="muted">${esc(L.placement.rec)}</p></div>` : ''}
       ${d.units.map(u => {
         const done = u.lessons.filter(l => L.lessons[l.id]?.done).length;
@@ -355,7 +359,7 @@ function viewPlacement() {
   $('#start').onclick = async () => {
     $('#start').disabled = true; $('#start').textContent = 'Préparation…';
     const exercises = d.placement.map(q => {
-      const opts = q.opts.map((t, i) => ({ t, v: i, native: /[^\x00-\u024F\s]/.test(t) && !/^[A-Za-zÀ-ÿ]/.test(t) }));
+      const opts = shuffle(q.opts.map((t, i) => ({ t, v: i, native: /[^\x00-\u024F\s]/.test(t) && !/^[A-Za-zÀ-ÿ]/.test(t) })));
       return { k: 'mcq', lang, skill: q.skill, lvl: q.lvl, noRetry: true, item: q.mark && q.mark[0] && vocab(lang, q.mark[0]) ? { id: q.mark[0], dir: 'rec' } : null, prompt: { label: q.q, audio: q.say || null }, opts, ans: q.a };
     });
     try {
@@ -371,7 +375,7 @@ function viewLevels() {
   main().innerHTML = `${header('Niveaux', '#/course')}
     <div class="page" data-lang="${lang}">
       <div class="card"><h3>Ton niveau en ${META[lang].name.toLowerCase()} : ${esc(lvl || 'en construction')}</h3><p class="small muted">Un niveau est validé uniquement par une évaluation de compétences (lecture, écoute, production), jamais par le nombre de leçons terminées.</p></div>
-      ${LEVELS.map(l => {
+      ${lvlList(lang).map(l => {
         const ev = L.evals[l]; const has = EVAL_UNITS[lang][l];
         return `<div class="card level ${ev?.passed ? 'passed' : ''}"><div class="row between"><h3>${l}</h3>${ev?.passed ? '<span class="chip ok">✓ validé</span>' : has ? '' : '<span class="chip">contenus à venir</span>'}</div>
           <ul class="obj">${OBJECTIVES[lang][l].map(o => `<li>${esc(o)}</li>`).join('')}</ul>
@@ -412,6 +416,8 @@ const routes = [
   [/^#\/placement$/, viewPlacement],
   [/^#\/levels$/, viewLevels],
   [/^#\/exam$/, E.viewExams],
+  [/^#\/prep$/, PR.viewPrep],
+  [/^#\/prep\/(\w+)\/([\w-]+)$/, PR.viewPrepItem],
   [/^#\/exam\/(\d+)$/, E.viewExamLevel],
   [/^#\/xlesson\/(\d+)\/(\d+)$/, E.viewExamLesson],
   [/^#\/explore$/, X.viewExplore],
@@ -449,7 +455,7 @@ const TABS = [['#/', 'Accueil', '⌂'], ['#/course', 'Cours', '❖'], ['#/review
 function tabbar() {
   const h = location.hash || '#/';
   const active = h === '#/' || h === '' ? '#/' : (TABS.find(t => t[0] !== '#/' && h.startsWith(t[0])) || [])[0] ||
-    (/(scene|travel|culture|music|song|album|theme|lyrics|chat|library|obsession|item|dict|pron|studio|tones|game)/.test(h) ? '#/explore' : /lesson|levels|placement|exam/.test(h) ? '#/course' : /settings|rewards|calendar|roulette/.test(h) ? '#/profile' : '');
+    (/(scene|travel|culture|music|song|album|theme|lyrics|chat|library|obsession|item|dict|pron|studio|tones|game)/.test(h) ? '#/explore' : /lesson|levels|placement|exam|prep/.test(h) ? '#/course' : /settings|rewards|calendar|roulette/.test(h) ? '#/profile' : '');
   $('#tabs').innerHTML = TABS.map(([href, label, ico]) => `<a href="${href}" class="${active === href ? 'on' : ''}"><span>${ico}</span>${label}</a>`).join('');
 }
 

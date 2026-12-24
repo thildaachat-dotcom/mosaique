@@ -118,7 +118,12 @@ function analyzeAr(line) {
   });
 }
 
+function analyzeEn(line) {
+  return line.split(/\s+/).filter(Boolean).map(w => PUNCT.test(w) ? { s: w, punct: true } : { s: w, base: w.replace(/[^A-Za-z’'-]/g, '') });
+}
+
 export function lineRoman(lang, line, toks) {
+  if (lang === 'en') return '';
   if (lang === 'ko') return hangulRoman(line);
   const words = toks.filter(t => !t.punct);
   if (lang === 'ar') return words.map(t => t.rom || '…').join(' ');
@@ -138,6 +143,7 @@ export async function analyzeLyrics(lang, lines) {
   if (lang === 'ja') { const tk = await loadKuromoji(); fn = l => analyzeJa(tk, l); }
   else if (lang === 'zh') { const [py, words] = await Promise.all([loadPinyin(), loadZhWords()]); fn = l => analyzeZh(py, words, l); }
   else if (lang === 'ko') fn = analyzeKo;
+  else if (lang === 'en') fn = analyzeEn;
   else fn = analyzeAr;
   return lines.map(x => { const toks = fn(x.t); return { toks, rom: lineRoman(lang, x.t, toks) }; });
 }
