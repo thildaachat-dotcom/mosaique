@@ -704,3 +704,6 @@ details.cult-cat > .scene-list { margin-top:.6rem; }
 .c-why { margin: .4rem 0 0; }
 .hl { color: var(--accent); font-weight: 700; }
 .c-fiches { margin: 1rem .2rem .3rem; }
+.c-words { display: flex; flex-wrap: wrap; gap: .35rem; }
+.c-w { background: color-mix(in srgb, var(--fg) 6%, transparent); border-radius: 8px; padding: .2rem .45rem; font-size: .92rem; }
+.c-w small { color: var(--muted); }

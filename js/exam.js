@@ -176,6 +176,7 @@ export function viewExamLesson(li, n) {
     main().innerHTML = `${header(`${lv.id} · leçon ${n + 1}`, '#/exam/' + li)}
       <div class="page" data-lang="${lang}">
         <p class="muted"><span class="chip">${esc(ex.name)}</span> ${esc(lv.id)} · leçon ${n + 1}/${total}${st ? ` · meilleur score ${pct(st.best)}` : ''}</p>
+        ${wordsCourse(lang, ws, lv.id)}
         <div class="card"><h3>Les ${ids.length} mots</h3><div class="vgrid">${ids.map(id => vocabCard(lang, id)).join('')}</div>
           <p class="muted small">Touche une carte pour l\u2019écouter et voir sa fiche. Les sens français viennent de dictionnaires libres : quand il n\u2019y en a pas, le sens anglais est indiqué.</p></div>
         <div class="row gap wrap">${n > 0 ? `<a class="btn ghost" href="#/xlesson/${li}/${n - 1}">‹ Leçon ${n}</a>` : ''}${n + 1 < total ? `<a class="btn ghost" href="#/xlesson/${li}/${n + 1}">Leçon ${n + 2} ›</a>` : ''}</div>
@@ -226,4 +227,75 @@ export async function ladderQuestions(lang, per = 3) {
       return { ladder: li, ladderName: (lang === 'ja' ? 'JLPT ' : '') + L.id, w: v.w, say: v.say || v.w, opts, a: opts.indexOf(right) };
     });
   });
+}
+
+
+// ---------- Un vrai cours pour les leçons de listes officielles ----------
+// Les mots sont regroupés par nature, et chaque groupe explique comment ce type de mot fonctionne dans la langue.
+const KIND_TXT = {
+  ko: {
+    outil: 'Pronoms, déterminants et petits mots : 이/그/저 (ce, ce…-là, ce…-là-bas), 저/나 (je poli / familier). Ils se combinent avec les particules : 저는, 이거를.',
+    verbe: 'Les verbes coréens finissent tous par <b>다</b> dans le dictionnaire. Pour les utiliser, enlève 다 et ajoute la terminaison : <b>-아요</b> si la dernière voyelle est ㅏ/ㅗ, sinon <b>-어요</b> (하다 → 해요). Ils vont toujours <b>à la fin</b> de la phrase.',
+    adjectif: 'En coréen, les adjectifs sont des <b>verbes</b> (« être joli » = 예쁘다) : ils se conjuguent pareil (예뻐요) et n’ont pas besoin de « être ». Devant un nom, ils prennent <b>-(으)ㄴ</b> : 예쁜 꽃 (une jolie fleur).',
+    nom: 'Les noms ne changent ni au pluriel ni au féminin. C’est la <b>particule</b> collée après qui donne leur rôle : 은/는 (thème), 이/가 (sujet), 을/를 (objet), 에 (lieu). Beaucoup viennent du chinois (hanja) : le sens des syllabes revient d’un mot à l’autre.',
+    adverbe: 'Les adverbes se placent <b>juste avant le verbe</b> qu’ils modifient : 너무 좋아요 (c’est trop bien).',
+    autre: 'Petits mots (déterminants, pronoms, interjections) : apprends-les dans une phrase, c’est là qu’ils prennent sens.'
+  },
+  ja: {
+    outil: 'Pronoms et mots outils : ils s’appuient sur les particules (は, が, を…). Le japonais omet souvent les pronoms quand le contexte suffit.',
+    verbe: 'Ici, les verbes sont donnés à la <b>forme du dictionnaire</b> (finissant en -u : 食べる, 飲む), qui est aussi la forme familière. En poli, on passe à <b>-ます</b> (食べます, 飲みます). Le verbe est toujours <b>à la fin</b>.',
+    suru: 'Ces mots sont des <b>noms</b> qui deviennent des verbes avec <b>する</b> (faire) : 勉強 (étude) → 勉強する (étudier) → 勉強します (poli). Une seule forme à retenir, deux usages.',
+    adjectif: 'Deux familles : les adjectifs en <b>-い</b> (高い) se conjuguent seuls (高くない = pas cher) ; ceux en <b>-な</b> (静か) prennent な devant un nom (静かな部屋) et だ/です en fin de phrase.',
+    nom: 'Les noms ne varient pas (pas de pluriel ni de genre). Leur rôle vient de la particule qui suit : は (thème), が (sujet), を (objet), に (destination), で (lieu de l’action).',
+    adverbe: 'Les adverbes se placent avant le verbe ou l’adjectif. Beaucoup sont des onomatopées (ゆっくり, lentement).',
+    autre: 'Mots outils et expressions : écoute-les dans une phrase (bouton ▶︎) pour sentir leur usage.'
+  },
+  zh: {
+    outil: 'Pronoms, particules et mots de liaison : les plus fréquents de la langue. 的 relie (我的 = mon), 了 marque l’accompli, 不 nie, 也 = aussi (toujours avant le verbe). Pluriel des pronoms : + 们 (我们 = nous).',
+    verbe: 'Les verbes chinois <b>ne se conjuguent jamais</b>. Le temps se dit avec des mots (昨天, 明天) ou des particules (了 = action accomplie, 在 = en cours). Ordre : sujet + verbe + objet, comme en français.',
+    adjectif: 'Avec un adjectif, <b>pas de 是</b> : on dit 很 + adjectif (她很漂亮). Devant un nom, on ajoute souvent 的 : 漂亮的衣服.',
+    nom: 'Les noms ne changent pas au pluriel. Pour les compter, il faut un <b>classificateur</b> : 一<b>个</b>人, 三<b>本</b>书. Beaucoup de mots ont deux caractères : regarde leur sens séparément, ça aide à retenir.',
+    adverbe: 'Les adverbes se placent <b>avant le verbe</b> (jamais après) : 我也去 (moi aussi j’y vais), 他常常喝茶.',
+    autre: 'Surtout des noms et des expressions. Un mot chinois a souvent deux caractères : regarde le sens de chacun (电 électricité + 话 parole = 电话 téléphone), c’est la meilleure façon de les retenir.'
+  },
+  ar: {
+    outil: 'Prépositions, pronoms et particules : très courts et très fréquents. Les prépositions se collent parfois au mot (بِـ = avec/par, لِـ = pour), et les pronoms deviennent des suffixes : كِتَابِي (mon livre), مَعَكَ (avec toi).',
+    verbe: 'Les verbes arabes sont donnés au <b>passé, 3e personne</b> (« il a fait » : كَتَبَ), qui est la forme du dictionnaire. Presque tous reposent sur une <b>racine de 3 consonnes</b> : k-t-b → كَتَبَ (écrire), كِتَاب (livre), مَكْتَب (bureau). Repère la racine, tu devineras des familles entières.',
+    adjectif: 'L’adjectif se place <b>après</b> le nom et s’accorde en genre (ـَة au féminin) et en définition : بَيْتٌ كَبِيرٌ (une grande maison), البَيْتُ الكَبِيرُ (la grande maison).',
+    nom: 'Les noms sont masculins ou féminins (souvent en ة). L’article ال se colle devant. Les pluriels sont souvent <b>« brisés »</b> (la voyelle change à l’intérieur : كِتَاب → كُتُب) : apprends chaque pluriel avec son mot.',
+    adverbe: 'Les adverbes et prépositions se placent comme en français, mais beaucoup finissent par -an (جِدًّا, أَيْضًا).',
+    autre: 'Mots outils : apprends-les dans une petite phrase.'
+  }
+};
+const KIND_LABEL = { outil: 'Mots outils (pronoms, particules…)', verbe: 'Verbes', suru: 'Noms-verbes (+ する)', adjectif: 'Adjectifs', nom: 'Noms', adverbe: 'Adverbes', autre: 'Autres mots' };
+function kindOf(lang, pos, en = '') {
+  let p = (pos || '').toLowerCase();
+  if (!p) {
+    const g = en.replace(/^[a-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]+: /i, '');
+    p = /^to /.test(g) ? 'verbe' : /particle|marker|\(pronoun\)|^\((first|second|third)-person|^\(joining|^you\b|^(i|you|he|she|we|they|this|that|these|it)\b[;,]|^(and|or|but|also|not|no|with|at|in|on|from)\b/i.test(g) ? 'outil' : /^(very|already|still|often|always|again|just|only|together|really|too)\b/i.test(g) ? 'adverbe' : '';
+  }
+  if (/^(outil|pronom|préposition|particule|conjonction|déterminant)/.test(p)) return 'outil';
+  if (lang === 'ja' && /^nom, verbe/.test(p)) return 'suru';
+  const first = p.split(',')[0].trim();
+  if (first.startsWith('verbe')) return 'verbe';
+  if (first.startsWith('adjectif')) return 'adjectif';
+  if (first.startsWith('nom')) return 'nom';
+  if (first.startsWith('adverbe')) return 'adverbe';
+  return 'autre';
+}
+function wordsCourse(lang, ws, levelId) {
+  const T = KIND_TXT[lang];
+  if (!T) return '';
+  const groups = {};
+  ws.forEach(e => { const k = kindOf(lang, e[4], e[3] || ''); (groups[k] ||= []).push(e); });
+  const order = ['outil', 'verbe', 'suru', 'adjectif', 'nom', 'adverbe', 'autre'].filter(k => groups[k]);
+  const shown = e => esc(lang === 'ar' ? (e[1] || e[0]) : e[0]);
+  const meaning = e => esc(((e[2] || '').split(/ ; /)[0] || (e[3] || '').split(/ ?; ?/)[0]).slice(0, 40));
+  return `<div class="card course"><div class="c-head"><h3>📖 Comprendre ces mots</h3><span class="muted small">${esc(levelId)}</span></div>
+    <div class="c-goal">🎯 <b>Objectif :</b> reconnaître ces ${ws.length} mots, savoir de quel type ils sont et comment on les utilise dans une phrase.</div>
+    ${order.map((k, i) => `<section class="c-step"><h4><span class="c-num">${i + 1}</span>${KIND_LABEL[k]} <span class="muted small">(${groups[k].length})</span></h4><p>${T[k] || T.autre}</p>
+      <p class="c-words">${groups[k].map(e => `<span class="c-w"><b lang="${lang}">${shown(e)}</b> <small>${meaning(e)}</small></span>`).join('')}</p></section>`).join('')}
+    <h4 class="c-sub">🧠 La méthode pour les retenir</h4>
+    <ul class="c-traps"><li><b>Écoute</b> chaque mot (touche sa carte) et répète-le à voix haute.</li><li><b>Fabrique une image</b> ou une phrase à toi avec 2 ou 3 mots : on retient ce qui a du sens pour soi.</li><li>Fais les <b>exercices</b> : l’app programme ensuite les révisions au bon moment (répétition espacée).</li></ul>
+  </div>`;
 }
